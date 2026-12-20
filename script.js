@@ -42,12 +42,12 @@
 
   // No topo da página o cabeçalho é transparente; ao rolar vira a barra de vidro.
   // As cores da logo e dos links seguem o que está atrás do meio da barra:
-  // o que tem a classe "dark" é escuro, o resto (como a tabela de horários) é claro.
+  // o que tem a classe "dark" é escuro, o resto é claro.
   function onScroll() {
     header.classList.toggle("is-top", window.scrollY < 24);
     var y = header.getBoundingClientRect().top + brand.offsetHeight / 2 + 8;
     var light = false;
-    document.querySelectorAll("main > section, .schedule-card, .group-top").forEach(function (el) {
+    document.querySelectorAll("main > section, .group-top").forEach(function (el) {
       var box = el.getBoundingClientRect();
       if (box.top <= y && box.bottom > y) light = !el.classList.contains("dark");
     });
