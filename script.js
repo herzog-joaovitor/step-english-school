@@ -6,21 +6,22 @@
   var list = header && header.querySelector(".nav-list");
   var toggle = header && header.querySelector(".nav-toggle");
   var nav = document.getElementById("menu");
-  if (!header || !wrap || !brand || !list || !toggle || !nav) return;
+  var cta = header && header.querySelector(".nav-cta");
+  if (!header || !wrap || !brand || !list || !cta || !toggle || !nav) return;
 
   function setOpen(open) {
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
-    nav.classList.toggle("is-open", open);
+    header.classList.toggle("is-open", open);
   }
 
-  // Mede o espaço: se os links em linha não cabem ao lado da logo, recolhe o menu.
+  // Mede o espaço: os links ficam centralizados, então cada lado precisa caber a logo ou o botão.
   function update() {
     var wasCollapsed = header.classList.contains("is-collapsed");
     header.classList.remove("is-collapsed");
     var styles = getComputedStyle(wrap);
     var available = wrap.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
-    var needed = brand.offsetWidth + list.scrollWidth + 32;
+    var needed = list.offsetWidth + 2 * (Math.max(brand.offsetWidth, cta.offsetWidth) + 32);
     var collapse = needed > available;
     header.classList.toggle("is-collapsed", collapse);
     if (collapse !== wasCollapsed) setOpen(false);
@@ -38,6 +39,24 @@
       toggle.focus();
     }
   });
+
+  // No topo da página o cabeçalho é transparente; ao rolar vira a barra de vidro.
+  // As cores da logo e dos links seguem o que está atrás do meio da barra:
+  // o que tem a classe "dark" é escuro, o resto (como a tabela de horários) é claro.
+  function onScroll() {
+    header.classList.toggle("is-top", window.scrollY < 24);
+    var y = header.getBoundingClientRect().top + brand.offsetHeight / 2 + 8;
+    var light = false;
+    document.querySelectorAll("main > section, .schedule-card, .group-top").forEach(function (el) {
+      var box = el.getBoundingClientRect();
+      if (box.top <= y && box.bottom > y) light = !el.classList.contains("dark");
+    });
+    header.classList.toggle("is-light", light);
+  }
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  document.addEventListener("DOMContentLoaded", onScroll);
 
   update();
   window.addEventListener("resize", update);

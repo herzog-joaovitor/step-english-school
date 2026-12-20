@@ -34,8 +34,8 @@
   --shadow-soft: 0 10px 30px -18px rgba(24, 39, 87, 0.45);
 
   --wrap: 1180px;
-  --header-h: 5rem;
-  --header-gap: .75rem;
+  --header-h: 4.25rem;
+  --header-gap: 1rem;
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
   --section-y: clamp(4rem, 9vw, 7rem);
 }
@@ -129,70 +129,91 @@ h3 { font-size: 1.45rem; font-weight: 600; }
 .pill svg { width: 1rem; height: 1rem; }
 .dark .pill { background: rgba(255,255,255,.12); color: #fff; }
 
-/* ---------- Topo: barra de informações + cabeçalho ---------- */
-.topbar { background: #0f1a40; color: rgba(255,255,255,.85); font-size: .9rem; }
-.topbar .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.4rem; }
-.topbar ul { display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
-.topbar li { display: inline-flex; align-items: center; gap: .45rem; }
-.topbar svg { width: .95rem; height: .95rem; color: #ff8a95; }
-.topbar a { text-decoration: none; }
-.topbar a:hover { text-decoration: underline; }
-@media (max-width: 720px) { .topbar { display: none; } }
-
-/* Barra flutuante de vidro fosco. Abaixo de ~85% de branco o azul da logo perde contraste. */
+/* ---------- Cabeçalho ----------
+   No topo da página é transparente, direto sobre o azul. Ao rolar vira uma barra
+   de vidro. O script põe a classe is-light quando o fundo atrás dela é claro:
+   aí a logo e os links ficam azuis; sobre fundo escuro ficam brancos. */
 .site-header {
-  --pad: calc(var(--gutter) / 2);
-  position: sticky; top: var(--header-gap); z-index: 50;
-  width: calc(min(100%, var(--wrap)) - 2 * var(--gutter) + 2 * var(--pad));
-  margin: var(--header-gap) auto 0;
-  background: rgba(255,255,255,.9); color: var(--navy);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-          backdrop-filter: blur(14px) saturate(1.4);
-  border-radius: var(--radius-xl);
-  box-shadow: 0 14px 34px -16px rgba(15,24,54,.6);
+  position: fixed; z-index: 50; top: var(--header-gap); left: 50%; transform: translateX(-50%);
+  width: min(var(--wrap), calc(100% - 1.5rem));
+  --ink: #fff; --solid: #fff; --on-solid: var(--navy);
+  color: var(--ink);
+  background-color: rgba(24,39,87,.18);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(.75);
+          backdrop-filter: blur(14px) saturate(1.5) brightness(.75);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: calc(var(--header-h) / 2);
+  box-shadow: 0 10px 28px -8px rgba(15,24,54,.45);
+  transition: background-color .3s ease, border-color .3s ease, box-shadow .3s ease;
 }
-.site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: var(--header-h); padding-inline: var(--pad); }
-.brand { flex: none; display: block; line-height: 0; }
-.brand img { height: 3.75rem; width: auto; }
+.site-header.is-light {
+  --ink: var(--navy); --solid: var(--navy); --on-solid: #fff;
+  background-color: rgba(255,255,255,.45);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+          backdrop-filter: blur(14px) saturate(1.5);
+  border-color: rgba(24,39,87,.12);
+}
+.site-header.is-light :focus-visible { outline-color: var(--red); }
+.site-header.is-top:not(.is-open) {
+  background-color: transparent; border-color: transparent; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.site-header .wrap {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  min-height: calc(var(--header-h) - 2px); padding: 0 .6rem 0 clamp(1.1rem, 3.2vw, 2.5rem);
+}
+.brand { position: relative; flex: none; display: block; line-height: 0; }
+.brand img { height: 3.1rem; width: auto; }
+/* A logo original (letras azuis) aparece por cima da versão de letras brancas */
+.brand .logo-light { position: absolute; left: 0; top: 50%; transform: translateY(-50%); opacity: 0; transition: opacity .3s ease; }
+.is-light .logo-light { opacity: 1; }
 
-.site-nav { display: flex; align-items: center; min-width: 0; }
-.nav-list { display: flex; flex-wrap: nowrap; align-items: center; gap: clamp(1rem, 2.2vw, 2rem); list-style: none; margin: 0; padding: 0; }
-.nav-list a {
-  display: block; white-space: nowrap; text-decoration: none; font-weight: 600; color: var(--navy);
-  padding: .4rem 0; border-bottom: 2px solid transparent;
+.site-nav { display: flex; align-items: center; flex: 1; }
+.nav-list {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  display: flex; gap: clamp(1.25rem, 2.6vw, 2.25rem); list-style: none; margin: 0; padding: 0;
 }
-.nav-list a:hover { color: var(--red); border-bottom-color: var(--red); }
+.nav-list a, .nav-cta {
+  white-space: nowrap; text-decoration: none; text-transform: uppercase;
+  font-size: .84rem; font-weight: 700; line-height: 1.5; letter-spacing: .07em;
+}
+.nav-list a { display: block; padding: .5rem 0; color: var(--ink); transition: color .3s ease; }
+.nav-list a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .45em; }
+.nav-cta {
+  display: inline-flex; align-items: center; gap: .65rem; margin-left: auto;
+  padding: .25rem .25rem .25rem 1.15rem; border-radius: 999px; background: var(--solid); color: var(--on-solid);
+  transition: background-color .3s ease, color .3s ease;
+}
+.nav-cta .arrow { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--red); color: #fff; }
+.nav-cta .arrow svg { width: 1.1rem; height: 1.1rem; }
 
 .nav-toggle {
-  display: none; align-items: center; justify-content: center;
-  width: 3rem; height: 3rem; padding: 0; background: none; color: var(--navy);
-  border: 1.5px solid var(--border); border-radius: var(--radius); cursor: pointer;
+  display: none; align-items: center; justify-content: center; margin-left: auto;
+  width: 2.9rem; height: 2.9rem; padding: 0; background: var(--solid); color: var(--on-solid);
+  border: 0; border-radius: 50%; cursor: pointer; transition: background-color .3s ease, color .3s ease;
 }
-.nav-toggle svg { width: 1.5rem; height: 1.5rem; }
+.nav-toggle svg { width: 1.4rem; height: 1.4rem; display: block; }
 .nav-toggle .icon-close { display: none; }
 .nav-toggle[aria-expanded="true"] .icon-open { display: none; }
 .nav-toggle[aria-expanded="true"] .icon-close { display: block; }
 
-/* Menu recolhido: o script liga esta classe só quando os links não cabem */
+/* Menu recolhido: o script liga esta classe só quando os links não cabem.
+   Aberto, a própria barra cresce para mostrar os links. */
+.site-header.is-collapsed .wrap { flex-wrap: wrap; }
+.site-header.is-collapsed .brand { display: flex; align-items: center; height: calc(var(--header-h) - 2px); } /* a logo não se move ao abrir */
 .site-header.is-collapsed .nav-toggle { display: inline-flex; }
-.site-header.is-collapsed .site-nav {
-  display: none; position: absolute; left: 0; right: 0; top: calc(100% + .5rem);
-  background: #fff; border-radius: var(--radius-xl);
-  box-shadow: 0 20px 30px -10px rgba(15,24,54,.35);
-  padding: .5rem 1.25rem;
-}
-.site-header.is-collapsed .site-nav.is-open { display: block; }
-.site-header.is-collapsed .nav-list { flex-direction: column; align-items: stretch; gap: 0; }
-.site-header.is-collapsed .nav-list li { border-bottom: 1px solid var(--border); }
-.site-header.is-collapsed .nav-list li:last-child { border-bottom: 0; }
-.site-header.is-collapsed .nav-list a { padding: 1rem 0; font-size: 1.1rem; border-bottom: 0; }
+.site-header.is-collapsed .site-nav { display: none; flex: 1 0 100%; flex-direction: column; align-items: flex-start; gap: 1.1rem; padding: .25rem 0 1.25rem; }
+.site-header.is-collapsed.is-open { background-color: rgba(24,39,87,.94); }
+.site-header.is-collapsed.is-open.is-light { background-color: rgba(255,255,255,.95); }
+.site-header.is-collapsed.is-open .site-nav { display: flex; }
+.site-header.is-collapsed .nav-list { position: static; transform: none; flex-direction: column; gap: 0; width: 100%; }
+.site-header.is-collapsed .nav-list a { padding: .8rem 0; font-size: .95rem; }
+.site-header.is-collapsed .nav-cta { margin-left: 0; }
 
 /* ---------- Hero ---------- */
 .hero {
   background: radial-gradient(120% 90% at 85% 10%, var(--navy-2) 0%, var(--navy) 55%, #121e47 100%);
   color: #fff;
-  /* sobe para trás do cabeçalho flutuante */
-  margin-top: calc(-1 * (var(--header-h) + var(--header-gap)));
   padding-block: calc(var(--header-h) + var(--header-gap) + clamp(2.5rem, 5vw, 4.5rem)) clamp(4rem, 8vw, 7rem);
 }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(2.5rem, 6vw, 5rem); align-items: center; }
