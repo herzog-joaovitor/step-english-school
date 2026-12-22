@@ -46,7 +46,7 @@
      Tudo o que acontece no palco, medido em alturas de tela roladas. */
   var T = {
     heroOut: [0.03, 0.42], sheetIn: [0.28, 0.72], swap1: [1.02, 1.34], swap2: [1.68, 2.0],
-    ages: [2.1, 4.1], sheetOut: [4.3, 4.68], end: 4.7
+    ages: [2.1, 3.7], sheetOut: [3.85, 4.2], end: 4.2
   };
 
   /* ---------- Idade: o controle e a rolagem são a mesma coisa ---------- */
@@ -90,10 +90,10 @@
     top1:   { p: 33.5, back: 6, up: 3.4, r: 9.4, ahead: 6.5, lift: 5.4, lr: 7.4, ox: .22, oy: .03, fov: 42 }
   });
   var TALL = shots({ back: 7.5, up: 3.2, r: 9.3, ahead: 4, lift: 1.4, lr: 7.3, ox: .02, oy: 0, fov: 50, px: 1.7, py: -2.05, ps: .5, sx: .0, sy: .125 }, {
-    hero:   { p: 0, back: 8, up: 3.4, r: 9.4, lift: 1.3, lr: 7.3, ox: .1 },
-    climb1: { p: 4, ox: .07 }, climb2: { p: 8.5, up: 2.4, lift: 1.5, ox: .07 },
-    age0:   { p: 13, back: 6.5, up: 3.6, r: 9, lift: 1.7, lr: 7, ox: 0, fov: 55 },
-    age1:   { p: 26, back: 6.5, up: 3.6, r: 9, lift: 1.7, lr: 7, ox: 0, fov: 55 },
+    hero:   { p: 0, back: 8.6, up: 3.7, r: 9.4, lift: 1.4, lr: 7.3, ox: .06, fov: 62 },
+    climb1: { p: 4, ox: .1, fov: 66 }, climb2: { p: 8.5, up: 2.6, lift: 1.5, ox: .1, fov: 66 },
+    age0:   { p: 13, back: 6.5, up: 3.6, r: 9, lift: 1.7, lr: 7, ox: .05, fov: 62 },
+    age1:   { p: 26, back: 6.5, up: 3.6, r: 9, lift: 1.7, lr: 7, ox: .05, fov: 62 },
     leave:  { p: 28.6, back: 8, up: 2.6, r: 9.4, lift: 2.6, lr: 7.2, fov: 58 },
     top0:   { p: 31, back: 7, r: 8.8, ahead: 5, lift: 3.4, lr: 7.4, fov: 58 },
     top1:   { p: 33.5, back: 6.5, up: 3.8, r: 8.8, ahead: 6.5, lift: 6, lr: 7.4, ox: -.07, fov: 66 }
@@ -101,7 +101,7 @@
 
   var journey = $(".journey"), stage = $(".stage", journey), heroText = $(".hero-text"), heroItems = $$(".hero-text > *"), listen = $(".listen");
   var sheet = $(".journey .sheet"), slides = $$(".journey .slide"), summit = $("#contato"), endSheet = $(".summit .sheet"), endInner = $$(".summit .sheet-body > *"), wa = $(".wa-float");
-  var grows = $$(".night, .start"), stairs = $$(".stair li"), scene = null, onScreen = true;
+  var grows = $$(".night, .teacher, .start"), photo = $(".teacher picture img"), world = $(".world"), stairs = $$(".stair li"), scene = null, onScreen = true;
   var cue = $(".cue"), cueText = $("span", cue), idle = 0;
   var M = {}, view = window.innerHeight, sy = window.scrollY, raf = 0, last = 0;
 
@@ -111,30 +111,34 @@
     journey.style.height = Math.round(T.end * M.h + stage.offsetHeight) + "px";
     M.slides = slides.map(function (el) { return el.offsetHeight; });
     M.max = Math.max.apply(null, M.slides); sheet.style.height = M.max + "px";
-    M.notch = parseFloat(getComputedStyle(sheet).fontSize) * clamp(M.w * .02 / 16, 1, 1.5);
-    var e = parseFloat(getComputedStyle(root).fontSize); M.notch = clamp(M.w * .02, e, e * 1.5);
+    var e = parseFloat(getComputedStyle(root).fontSize); M.notch = M.h < e * 30 && !portrait.matches ? e * .45 : clamp(M.w * .02, e, e * 1.5); // menor no celular deitado
     M.sheetW = sheet.offsetWidth; M.gutter = portrait.matches ? 0 : heroText.offsetLeft;
     M.pad = parseFloat(getComputedStyle(header).paddingLeft); M.heroEnd = heroText.offsetTop + heroText.offsetHeight;
     M.summit = top(summit); M.last = root.scrollHeight - Math.min(M.h, window.innerHeight); M.endH = endSheet.offsetHeight;
-    M.grows = grows.map(top); M.teacher = top($("#professora")); placeMarker(); M.stairs = stairs.length ? top(stairs[0].parentNode) : 0;
-    wake();
+    M.grows = grows.map(top); M.photo = top(photo); M.photoH = photo.offsetHeight; placeMarker(); M.stairs = top(stairs[0].parentNode);
+    measureStops(); wake();
   }
-  function jump(t, how) { window.scrollTo({ top: Math.round(t * M.h) + 1, behavior: how || "instant" }); }
+  function jump(t, how) { release(); window.scrollTo({ top: Math.round(t * M.h) + 1, behavior: how || "instant" }); }
 
   // Trecho da linha do tempo, de 0 a 1. Com "menos movimento", troca de uma vez.
   function seg(t, range) { var v = clamp((t - range[0]) / (range[1] - range[0]), 0, 1); return still.matches ? +(v > .5) : v; }
 
-  // O painel se monta em quatro colunas, como degraus, e assenta com o canto recortado
-  function buildSheet(el, h, enter, w, anchor) {
-    var n = M.notch, off = [0, 1, 2, 3].map(function (i) { return (1 - ease(clamp(enter * 1.75 - i * .25, 0, 1))) * h; });
+  // O painel sobe em quatro colunas, como degraus; ao assentar, o canto se abre em escada (open)
+  function buildSheet(el, h, enter, w, anchor, open) {
+    var n = M.notch * open, under = portrait.matches ? 180 : 0, off = [0, 1, 2, 3].map(function (i) { return (1 - ease(clamp(enter * 1.75 - i * .25, 0, 1))) * h; });
     var xs = [0, w - 3 * n, w - 2 * n, w - n, w], pts = [];
     for (var i = 0; i < 4; i++) { var y = Math.min(h, i * n + off[i]); pts.push(xs[i] + "px " + y + "px", xs[i + 1] + "px " + y + "px"); }
-    pts.push(w + "px " + h + "px", "0 " + h + "px");
+    pts.push(w + "px " + (h + under) + "px", "0 " + (h + under) + "px");
     el.style.clipPath = "polygon(" + pts.join(",") + ")";
     el.style.transform = "translate3d(" + M.gutter + "px," + anchor + "px,0)";
     el.style.visibility = enter > 0 ? "visible" : "hidden";
     return off[0]; // quanto o texto ainda está abaixo do lugar
   }
+  // Quanto o canto está aberto: abre no fim da entrada e se recolhe no meio de cada troca de texto
+  function corner(enter) { return ease(clamp((enter - .6) / .4, 0, 1)) * 1.35; }
+  function dip(v) { return Math.pow(Math.sin(Math.PI * v), 2); }
+  // Borda de seção: v é a posição na tela (1 embaixo, 0 em cima). Reta nas pontas, em degraus no caminho
+  function edge(v) { return still.matches ? 1 : ease(clamp((1 - v) / .3, 0, 1)) * ease(clamp((v - .06) / .34, 0, 1)); }
   // O texto sobe junto com a escada: um conteúdo empurra o outro para fora do painel
   function lift(el, y, h) { el.style.transform = "translate3d(0," + y.toFixed(2) + "px,0)"; el.style.opacity = 1 - .85 * ease(clamp(Math.abs(y) / h, 0, 1)); }
 
@@ -151,26 +155,28 @@
     // Painel: uma altura só, que vai de um conteúdo ao outro
     var a = seg(t, T.swap1), b = seg(t, T.swap2), enter = seg(t, T.sheetIn) * (1 - seg(t, T.sheetOut));
     var h = mix(mix(M.slides[0], M.slides[1], ease(a)), M.slides[2], ease(b));
-    var rise = buildSheet(sheet, h, enter, M.sheetW, tall ? view - h : M.head + (M.h - M.head - h) / 2);
+    var rise = buildSheet(sheet, h, enter, M.sheetW, tall ? view - h : M.head + (M.h - M.head - h) / 2, corner(enter) * (1 - dip(a)) * (1 - dip(b)));
     var ea = ease(a), eb = ease(b), h0 = M.slides[0], h1 = M.slides[1];
     lift(slides[0], rise - ea * h0, h0); lift(slides[1], rise + (1 - ea) * h0 - eb * h1, h0); lift(slides[2], rise + (1 - eb) * h1 + (1 - ea) * h0, h1);
     var agesOn = b > .75 && t < T.sheetOut[1]; slides[2].classList.toggle("live", agesOn);
     sheet.dataset.band = b > .5 ? bandOf(age) : "";
 
     // Último painel
-    var s = still.matches ? +(y > M.summit + M.h * .3) : clamp((y - M.summit - M.h * .12) / (M.h * .5), 0, 1);
+    var s = still.matches ? +(y > M.summit + M.h * .2) : clamp((y - M.summit + M.h * .02) / (M.h * .5), 0, 1);
     var endTop = tall ? view - M.endH : M.head + (M.h - M.head - M.endH) / 2;
-    var endRise = buildSheet(endSheet, M.endH, s, M.sheetW, endTop);
+    var endRise = buildSheet(endSheet, M.endH, s, M.sheetW, endTop, corner(s));
     endInner.forEach(function (el) { el.style.transform = endRise ? "translate3d(0," + endRise.toFixed(2) + "px,0)" : ""; });
 
     // Escadas entre as seções
-    grows.forEach(function (el, i) { el.style.setProperty("--grow", still.matches ? 1 : ease(clamp((y + M.h - M.grows[i]) / (M.h * .75), 0, 1)).toFixed(4)); });
+    grows.forEach(function (el, i) { el.style.setProperty("--grow", edge((M.grows[i] - y) / view).toFixed(4)); });
+    grows[2].style.setProperty("--fall", edge((M.summit - y) / view).toFixed(4));
+    photo.style.setProperty("--corner", still.matches ? 1 : (ease(clamp((y + view * .85 - M.photo) / (view * .4), 0, 1)) * ease(clamp((M.photo + M.photoH - y - M.head) / (view * .35), 0, 1))).toFixed(4));
     stairs.forEach(function (el, i) { el.style.setProperty("--in", still.matches || tall ? 1 : ease(clamp((y + M.h - M.stairs) / (M.h * .5) - .25 - i * .22, 0, 1)).toFixed(4)); });
 
-    var line = y + M.head + 1, mid = y + M.h * .4, night = (t > T.ages[0] + 1 && age === 18 && t < T.end + 1) || (line >= M.grows[0] + M.h * .1 && line < M.teacher);
-    setCurrent(t < .45 ? "" : t < T.swap2[1] - .1 ? "#diferenciais" : t < T.end + .5 ? "#turmas" : mid < M.teacher ? "#horarios" : mid < M.grows[1] ? "#professora" : y > M.summit - M.h * .5 ? "#contato" : "", night);
+    var line = y + M.head + 1, mid = y + M.h * .4, night = (t > T.ages[0] + 1 && age === 18 && t < T.end + 1) || (line >= M.grows[0] + M.h * .1 && line < M.grows[1]);
+    setCurrent(t < .45 ? "" : t < T.swap2[1] - .1 ? "#diferenciais" : t < T.end + .5 ? "#turmas" : mid < M.grows[1] ? "#horarios" : mid < M.grows[2] ? "#professora" : y > M.summit - M.h * .5 ? "#contato" : "", night);
 
-    // Cabeçalho: escada aberta só no topo da página
+    // Cabeçalho: degraus abertos só no topo da página
     header.style.setProperty("--open", still.matches ? +(y < 24) : (1 - ease(clamp(y / (M.h * .2), 0, 1))).toFixed(4));
 
     // Área livre, em pixels, que nenhum texto cobre. A câmera e o beija-flor usam só este espaço.
@@ -198,7 +204,7 @@
   }
   function shotAt(y) {
     var set = portrait.matches ? TALL : WIDE, H = M.h, i = 0;
-    var keys = [[0, "hero"], [.85 * H, "climb1"], [1.5 * H, "climb2"], [T.ages[0] * H, "age0"], [T.ages[1] * H, "age1"], [(T.end + .6) * H, "leave"], [M.summit - H * .6, "top0"], [M.summit + H * .6, "top1"]];
+    var keys = [[0, "hero"], [.85 * H, "climb1"], [1.5 * H, "climb2"], [T.ages[0] * H, "age0"], [T.ages[1] * H, "age1"], [(T.end + .6) * H, "leave"], [M.summit - H * .6, "top0"], [M.summit + H * .5, "top1"]];
     while (i < keys.length - 2 && keys[i + 1][0] <= y) i++;
     var a = keys[i], b = keys[i + 1], t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), from = set[a[1]], to = set[b[1]], out = {};
     if (still.matches) t = a[1] === "age0" ? Math.round(t * 13) / 13 : Math.round(t); // corta de um quadro para outro, sem viagem
@@ -224,7 +230,8 @@
     var y = window.scrollY, away = y < M.h * (T.end + .4) || y > M.summit - M.h * .6;
     wa.classList.toggle("away", away); // some onde já existe um botão de WhatsApp na tela
     cue.classList.remove("say"); clearTimeout(idle); idle = setTimeout(function () { cue.classList.add("say"); wake(); }, 1300); // parou? convida a continuar
-    onScreen = y < M.h * (T.end + 1.05) || y > M.summit - M.h * 1.05; // coberta, a escada não é desenhada
+    onScreen = y < M.h * (T.end + 1.3) || y > M.summit - M.h * 1.3; // coberta, a escada não é desenhada
+    world.classList.toggle("covered", !onScreen);
     wake();
   }, { passive: true });
   document.addEventListener("visibilitychange", wake);
@@ -236,16 +243,74 @@
   cue.hidden = false;
   new ResizeObserver(wake).observe(cue);
   cue.addEventListener("click", function () {
-    var t = window.scrollY / M.h, how = still.matches ? "instant" : "smooth", stops = [.85, 1.5, T.ages[0], mix(T.ages[0], T.ages[1], 8.1 / 13), T.ages[1]];
-    var next = stops.find(function (v) { return v > t + .06; });
-    if (next) jump(next, how); else if (t < T.end + .5) $("#horarios").scrollIntoView({ behavior: how }); else visit("#contato", how);
+    var y = window.scrollY, H = M.h, stops = [.85 * H, 1.5 * H, ageStop(0), ageStop(8), ageStop(13)].concat(M.grows, M.bottom);
+    var next = stops.find(function (v) { return v > y + H * .06; });
+    if (next !== undefined) glide(next);
+  });
+
+  /* ---------- Encaixe suave ----------
+     Quando a rolagem para entre duas cenas, a página termina o caminho sozinha, no sentido em que a pessoa ia.
+     Só depois de um gesto (roda, toque, teclado), nunca contra ele, e nunca dentro de uma seção mais alta que
+     a tela: ali a leitura é livre. Com "menos movimento", não existe. */
+  var gliding = 0, gesture = "", touching = false, resting = 0, heading = 1, lastY = window.scrollY, startY = lastY;
+  function ageStop(i) { return mix(T.ages[0], T.ages[1], i / 13) * M.h; }
+  function measureStops() {
+    M.bottom = root.scrollHeight - window.innerHeight; M.stops = [0, .85 * M.h, 1.5 * M.h]; M.free = [];
+    for (var i = 0; i < 14; i++) M.stops.push(ageStop(i));
+    M.grows.forEach(function (top, i) {
+      var end = (M.grows[i + 1] || M.summit) - window.innerHeight; M.stops.push(top);
+      if (end > top) { M.stops.push(end); M.free.push([top, end]); }
+    });
+    M.stops.push(M.bottom);
+  }
+  function release() { cancelAnimationFrame(gliding); gliding = 0; clearTimeout(resting); gesture = ""; }
+  function glide(to) {
+    release(); to = clamp(Math.round(to), 0, M.bottom);
+    if (still.matches) { window.scrollTo({ top: to, behavior: "instant" }); return; }
+    var from = window.scrollY, dist = to - from, time = clamp(380 + Math.abs(dist) * .6, 420, 1150), t0 = performance.now();
+    (function step(now) {
+      var t = clamp((now - t0) / time, 0, 1), k = t < .5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2;
+      window.scrollTo({ top: from + dist * k, behavior: "instant" }); gliding = t < 1 ? requestAnimationFrame(step) : 0;
+    })(t0);
+  }
+  function settle() {
+    var y = window.scrollY, by = gesture;
+    if (!by || touching || gliding || still.matches || header.classList.contains("menu-open") || (window.visualViewport && visualViewport.scale > 1.05)) return;
+    gesture = "";
+    // Um gesto que passa só um pouco de uma parada importante volta a ela, para ninguém pular uma parte sem ver
+    var caught = [ageStop(0), ageStop(13)].concat(M.grows, M.free.map(function (f) { return f[1]; })).find(function (m) {
+      return heading > 0 ? startY < m - 4 && y > m + 2 && y - m < M.h * .3 : startY > m + 4 && y < m - 2 && m - y < M.h * .3;
+    });
+    if (caught !== undefined) return glide(caught);
+    if (M.free.some(function (f) { return y >= f[0] - 2 && y <= f[1] + 2; })) return;
+    var i = 0; while (i < M.stops.length - 1 && M.stops[i + 1] <= y + 2) i++;
+    var a = M.stops[i], b = M.stops[i + 1]; if (b === undefined || Math.abs(y - a) <= 2) return;
+    var small = by === "key" ? 0 : M.h * .06, on;
+    if (a >= ageStop(0) - 2 && b <= ageStop(13) + 2) on = y - a > (b - a) / 2; // entre duas idades: a mais próxima
+    else on = heading > 0 ? y - a > small : b - y <= small;
+    glide(on ? b : a);
+  }
+  function rest() { clearTimeout(resting); resting = setTimeout(settle, 130); }
+  window.addEventListener("scroll", function () {
+    var y = window.scrollY; if (Math.abs(y - lastY) > .5) heading = y > lastY ? 1 : -1; lastY = y;
+    if (!gliding) rest();
+  }, { passive: true });
+  window.addEventListener("wheel", function (e) { if (e.ctrlKey) return; if (!gesture) startY = window.scrollY; release(); gesture = "wheel"; rest(); }, { passive: true });
+  window.addEventListener("touchstart", function () { release(); touching = true; startY = window.scrollY; }, { passive: true });
+  window.addEventListener("touchmove", function () { gesture = "touch"; }, { passive: true });
+  ["touchend", "touchcancel"].forEach(function (n) { window.addEventListener(n, function (e) { touching = e.touches.length > 0; rest(); }, { passive: true }); });
+  window.addEventListener("keydown", function (e) {
+    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", " "].indexOf(e.key) < 0) { if (e.key === "Tab" || e.key === "Home" || e.key === "End") release(); return; }
+    if (e.target.closest("input, button, a, iframe")) return;
+    if (!gesture) startY = window.scrollY; release(); gesture = "key";
   });
 
   // Links para dentro do palco levam ao momento certo da linha do tempo
-  var SPOTS = { "#inicio": 0, "#diferenciais": .85, "#turmas": T.ages[0] };
+  var SPOTS = { "#inicio": 0, "#diferenciais": .85, "#turmas": T.ages[0] }, PLACES = ["#horarios", "#professora", "#comecar"];
   function visit(hash, how) {
     if (hash in SPOTS) jump(SPOTS[hash], how);
-    else if (hash === "#contato") window.scrollTo({ top: M.last, behavior: how });
+    else if (hash === "#contato") { release(); window.scrollTo({ top: M.bottom, behavior: how }); }
+    else if (PLACES.indexOf(hash) >= 0) { release(); window.scrollTo({ top: Math.round(M.grows[PLACES.indexOf(hash)]), behavior: how }); }
     else return false;
     return true;
   }

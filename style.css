@@ -24,7 +24,7 @@
   --text: #33406b;
   --wa: #25d366;
 
-  --header: 3.75rem; --drop: 3.4rem; --fold: .47;   /* barra fina, quanto a escada desce, e a logo recolhida */
+  --header: 4rem;
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --notch: clamp(1rem, 2vw, 1.5rem);   /* tamanho de cada degrau recortado */
 }
@@ -61,6 +61,7 @@ h3 { font-size: 1.2rem; line-height: 1.2; letter-spacing: -.015em; }
 .actions { display: flex; flex-wrap: wrap; gap: .8rem; }
 
 /* ---------- Mundo 3D ---------- */
+.world.covered { visibility: hidden; }
 .world { position: fixed; inset: 0; height: 100lvh; z-index: 0; background: linear-gradient(#7fa6f5, var(--sky) 75%); }
 .world canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .5s; }
 .has-3d .world canvas { opacity: 1; }
@@ -69,27 +70,25 @@ h3 { font-size: 1.2rem; line-height: 1.2; letter-spacing: -.015em; }
 main { position: relative; z-index: 1; }
 
 /* ---------- Cabeçalho ---------- */
-/* No topo da página o cabeçalho é uma escada branca que emoldura a cena, da logo até o menu.
-   --open vai de 1 a 0 com a rolagem: os degraus se recolhem até virar uma barra fina. */
+/* A barra desce em degraus até a logo. --open vai de 1 a 0 com a rolagem: os degraus se recolhem
+   para dentro da barra e voltam a abrir no topo da página. */
 .site-header {
   --bar: #fff; --on-bar: var(--navy); --mark: var(--red); --open: 1;
-  --logo: calc(var(--header) + var(--drop) - 1.1rem);           /* altura da logo com a escada aberta */
-  --x: calc(var(--gutter) + var(--logo) * 2.37 + 1.1rem); --w: calc((100% - var(--x)) / 4);
   position: fixed; z-index: 20; inset: 0 0 auto; height: var(--header); padding-inline: var(--gutter);
   display: flex; align-items: center; justify-content: space-between; color: var(--on-bar);
 }
 .site-header.is-night { --bar: #142058; --on-bar: #fff; --mark: #ffc247; }
-.bar { position: absolute; inset: 0 0 auto; z-index: -1; height: calc(var(--header) + var(--drop)); }
+.bar { position: absolute; inset: 0 0 auto; z-index: -1; height: calc(var(--header) + 1.6rem); filter: drop-shadow(0 .25rem .5rem rgba(15,26,69,.16)); }
 .bar::before, .bar::after {
-  --d: calc(var(--drop) * var(--open) / 4); --y: var(--header);
+  --y: calc(var(--header) - .45rem); --d: calc(.46rem * var(--open)); --x: calc(var(--gutter) + 9.6rem); --w: clamp(1rem, 2.4vw, 2.2rem);
   content: ""; position: absolute; inset: 0; transition: background-color .7s;
-  clip-path: polygon(0 0, 100% 0, 100% var(--y), calc(var(--x) + 3*var(--w)) var(--y), calc(var(--x) + 3*var(--w)) calc(var(--y) + var(--d)), calc(var(--x) + 2*var(--w)) calc(var(--y) + var(--d)),
-    calc(var(--x) + 2*var(--w)) calc(var(--y) + 2*var(--d)), calc(var(--x) + var(--w)) calc(var(--y) + 2*var(--d)), calc(var(--x) + var(--w)) calc(var(--y) + 3*var(--d)), var(--x) calc(var(--y) + 3*var(--d)), var(--x) calc(var(--y) + 4*var(--d)), 0 calc(var(--y) + 4*var(--d)));
+  clip-path: polygon(0 0, 100% 0, 100% var(--y), calc(var(--x) + 2*var(--w)) var(--y), calc(var(--x) + 2*var(--w)) calc(var(--y) + var(--d)), calc(var(--x) + var(--w)) calc(var(--y) + var(--d)),
+    calc(var(--x) + var(--w)) calc(var(--y) + 2*var(--d)), var(--x) calc(var(--y) + 2*var(--d)), var(--x) calc(var(--y) + 3*var(--d)), 0 calc(var(--y) + 3*var(--d)));
 }
-.bar::before { background: var(--red); transform: translateY(calc(.2rem + .3rem * var(--open))); }  /* o espelho vermelho de cada degrau */
+.bar::before { background: var(--red); transform: translateY(.2rem); }  /* a faixa vermelha acompanha os degraus */
 .bar::after { background: var(--bar); }
-.brand { position: absolute; left: var(--gutter); top: calc(.4rem + .15rem * var(--open)); transform-origin: 0 0; transform: scale(calc(var(--fold) + (1 - var(--fold)) * var(--open))); }
-.brand img { height: var(--logo); width: auto; max-width: none; transition: opacity .7s; }
+.brand { position: absolute; left: var(--gutter); top: calc(.35rem + .15rem * var(--open)); transform-origin: 0 0; transform: scale(calc(.8 + .2 * var(--open))); }
+.brand img { height: 3.6rem; width: auto; max-width: none; transition: opacity .7s; }
 .brand .logo-night { position: absolute; inset: 0; opacity: 0; }
 .is-night .logo-night { opacity: 1; } .is-night .brand img:first-child { opacity: 0; }
 .site-header :focus-visible { outline-color: var(--on-bar); }
@@ -108,8 +107,8 @@ main { position: relative; z-index: 1; }
    ele cresce, encolhe e se monta em degraus sem o navegador refazer o layout. */
 .journey, .summit { position: relative; }
 .js .stage { position: sticky; top: 0; height: 100lvh; overflow: hidden; }  /* cobre a tela mesmo quando a barra de endereço some */
-.sheet { --paper: #fff; --ink: var(--navy); --soft: var(--text); --pop: var(--red); position: relative; width: min(34rem, 45vw); margin-left: var(--gutter); }
-.sheet-body { background: var(--paper); color: var(--soft); transition: --paper .7s, --ink .7s, --soft .7s, --pop .7s; }
+.sheet { --paper: #fff; --ink: var(--navy); --soft: var(--text); --pop: var(--red); position: relative; width: min(34rem, 45vw); margin-left: var(--gutter); transition: --paper .7s, --ink .7s, --soft .7s, --pop .7s; }
+.sheet-body { background: var(--paper); color: var(--soft); }
 .sheet h2, .sheet h3 { color: var(--ink); }
 .sheet[data-band="teens"] { --paper: #fff4ea; }
 .sheet[data-band="adultos"] { --paper: #1a2867; --ink: #fff; --soft: #d3dcfa; --pop: #ffc247; --kids: #7f86e6; }
@@ -122,7 +121,7 @@ main { position: relative; z-index: 1; }
 .js .journey .slide:not(.live) { pointer-events: none; }
 
 /* ---------- Início ---------- */
-.hero { position: relative; height: 100svh; min-height: 24rem; padding: calc(var(--header) + var(--drop) + 1.5rem) var(--gutter) 2rem; display: flex; flex-direction: column; justify-content: center; }
+.hero { position: relative; height: 100svh; min-height: 24rem; padding: calc(var(--header) + 2rem) var(--gutter) 2rem; display: flex; flex-direction: column; justify-content: center; }
 .hero-text { width: min(40rem, 44vw); }
 .js .hero-text > *, .listen { will-change: transform, opacity; }
 .hero-text p { margin: 1.4rem 0 1.8rem; max-width: 27em; font-size: clamp(1.05rem, 1.4vw, 1.3rem); color: var(--navy); }
@@ -161,13 +160,14 @@ main { position: relative; z-index: 1; }
 /* ---------- Seções de fundo sólido, com a borda de cima em escada ---------- */
 .block { position: relative; padding: clamp(4rem, 9vw, 8rem) 0; background: #fff; }
 .intro { font-size: clamp(1.1rem, 1.5vw, 1.3rem); max-width: 36em; margin: 1.1rem 0 0; }
-.night, .start {
-  --e: clamp(1rem, 2.6vw, 2.4rem);
-  margin-top: calc(-3 * var(--e)); padding-top: calc(clamp(4rem, 9vw, 8rem) + 3 * var(--e));
-  /* --grow vai de 0 a 1 enquanto a seção entra: os degraus começam altos e assentam */
-  --k: calc(1 + 2.2 * (1 - var(--grow, 1)));
-  --a: calc(var(--e) * var(--k));
-  clip-path: polygon(0 calc(3*var(--a)), 25% calc(3*var(--a)), 25% calc(2*var(--a)), 50% calc(2*var(--a)), 50% var(--a), 75% var(--a), 75% 0, 100% 0, 100% 100%, 0 100%);
+/* Cada seção passa por cima do fim da anterior em --cut, a altura máxima do recorte: por isso o
+   recorte mostra a seção de trás, nunca a cena 3D. --grow (entrada) e --fall (saída) vão de 0, borda
+   reta, a 1, degraus abertos: abrem no meio do caminho e se recolhem quando a seção chega ao lugar. */
+.night, .teacher, .start {
+  --e: clamp(1.4rem, 2.8vw, 2.6rem); --cut: calc(3 * var(--e)); --a: calc(var(--e) * var(--grow, 1)); --b: calc(var(--e) * var(--fall, 0));
+  margin-top: calc(-1 * var(--cut)); padding-block: calc(clamp(3.5rem, 7vw, 6rem) + var(--cut));
+  clip-path: polygon(0 calc(3*var(--a)), 25% calc(3*var(--a)), 25% calc(2*var(--a)), 50% calc(2*var(--a)), 50% var(--a), 75% var(--a), 75% 0, 100% 0,
+    100% calc(100% - 3*var(--b)), 75% calc(100% - 3*var(--b)), 75% calc(100% - 2*var(--b)), 50% calc(100% - 2*var(--b)), 50% calc(100% - var(--b)), 25% calc(100% - var(--b)), 25% 100%, 0 100%);
 }
 .night { background: var(--night); color: #cfd9f7; }
 .night h2, .night h3, .night th, .night .time { color: #fff; }
@@ -186,7 +186,7 @@ main { position: relative; z-index: 1; }
 .private h3 { font-size: 1.45rem; } .private p { margin: .4rem 0 0; }
 
 .teacher .wrap { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: clamp(2.5rem, 7vw, 7rem); align-items: center; }
-.teacher picture img { width: 100%; aspect-ratio: 4 / 4.7; object-fit: cover; clip-path: polygon(0 21%, 8% 21%, 8% 14%, 16% 14%, 16% 7%, 24% 7%, 24% 0, 100% 0, 100% 100%, 0 100%); }
+.teacher picture img { width: 100%; aspect-ratio: 4 / 4.7; object-fit: cover; --c: calc(7% * var(--corner, 1)); clip-path: polygon(0 calc(3*var(--c)), 8% calc(3*var(--c)), 8% calc(2*var(--c)), 16% calc(2*var(--c)), 16% var(--c), 24% var(--c), 24% 0, 100% 0, 100% 100%, 0 100%); }
 .teacher dl { margin: 2.2rem 0 0; }
 .teacher dl div { padding: 1.1rem 0; border-top: 2px solid var(--sky); }
 .teacher dt { font-size: 1.2rem; font-weight: 800; font-stretch: 112%; color: var(--navy); }
@@ -194,11 +194,8 @@ main { position: relative; z-index: 1; }
 
 /* Os três passos são três degraus */
 .start {
-  background: linear-gradient(var(--sky) 55%, #ffd0bd); padding-bottom: calc(clamp(3rem, 6vw, 5rem) + 3 * var(--e));
-  clip-path: polygon(0 calc(3*var(--a)), 25% calc(3*var(--a)), 25% calc(2*var(--a)), 50% calc(2*var(--a)), 50% var(--a), 75% var(--a), 75% 0, 100% 0,
-    100% calc(100% - 3*var(--e)), 75% calc(100% - 3*var(--e)), 75% calc(100% - 2*var(--e)), 50% calc(100% - 2*var(--e)), 50% calc(100% - var(--e)), 25% calc(100% - var(--e)), 25% 100%, 0 100%);
+  background: var(--sky); padding-bottom: calc(clamp(2rem, 5vw, 4rem) + var(--cut));
 }
-.teacher { padding-bottom: calc(clamp(4rem, 9vw, 8rem) + 6vw); }
 .stair { list-style: none; counter-reset: s; margin: clamp(2rem, 4vw, 3rem) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; overflow: clip; }
 .stair li { counter-increment: s; padding: 1.8rem clamp(1.2rem, 2.2vw, 2rem) 2.5rem; background: var(--red); color: #fff; border-top: .8rem solid #fff; }
 .stair li:nth-child(1) { min-height: 17rem; } .stair li:nth-child(2) { min-height: 22rem; background: #b91727; } .stair li:nth-child(3) { min-height: 27rem; background: var(--red-dark); }
@@ -207,7 +204,7 @@ main { position: relative; z-index: 1; }
 .stair h3 { color: #fff; font-size: 1.4rem; } .stair p { margin: .5rem 0 0; }
 
 /* ---------- Topo da escada ---------- */
-.js .summit { height: 195svh; }
+.js .summit { height: calc(100lvh + 65svh); }
 .summit .btn { margin-top: 1.3rem; }
 .js .summit .sheet { max-height: calc(100svh - var(--header) - 1rem); overflow-y: auto; overscroll-behavior: auto; }
 .summit address { font-style: normal; margin-top: 1.6rem; display: grid; gap: .3rem; }
@@ -282,7 +279,7 @@ main { position: relative; z-index: 1; }
 }
 /* ---------- Celular e tablet em pé ---------- */
 @media (max-aspect-ratio: 1/1) {
-  .hero { justify-content: flex-start; padding-top: calc(var(--header) + var(--drop) + 1.4rem); }
+  .hero { justify-content: flex-start; padding-top: calc(var(--header) + 2rem); }
   .hero-text { width: auto; max-width: 36rem; }
   .hero-text p { margin: .9rem 0 1.2rem; line-height: 1.45; }
   .hero .actions { gap: .6rem; }
@@ -290,8 +287,9 @@ main { position: relative; z-index: 1; }
   .listen { right: auto; left: var(--gutter); bottom: 1.1rem; white-space: nowrap; min-height: 2.75rem; padding: 0 .85rem; }
 
   /* O painel fica embaixo, perto do polegar; a escada ocupa o espaço que sobra */
-  :root { --header: 3.4rem; --drop: 2.3rem; --fold: .57; }
+  :root { --header: 3.75rem; }
   .sheet { width: 100%; margin-left: 0; }
+  .js .sheet { box-shadow: 0 12rem 0 var(--paper); }  /* continua abaixo da tela: nada aparece quando a barra de endereço some */
   .slide { padding: 1.5rem var(--gutter) 1.6rem; }
   .slide.ages { padding-bottom: 1.3rem; }
   .js .age-control { grid-template-columns: 7rem 1fr; gap: .8rem; margin: .6rem 0 .8rem; }
@@ -313,18 +311,17 @@ main { position: relative; z-index: 1; }
 @media (max-width: 24rem) {
   .listen, .cue { font-size: .92rem; } .listen { padding: 0 .65rem; gap: .4rem; } .cue { padding: 0 .55rem; } .cue.say span { margin-right: .3rem; }
   h1 { font-size: 1.95rem; }
-  .hero { padding-top: calc(var(--header) + var(--drop) + 1.1rem); }
+  .hero { padding-top: calc(var(--header) + 1.6rem); }
   .hero-text p { font-size: 1rem; }
   .hero .actions .btn { font-size: .9rem; padding-inline: .4rem; min-height: 3rem; }
 }
 @media (max-width: 21rem) {
   h1 { font-size: 1.7rem; } .hero-text p { font-size: .95rem; } .hero .actions { gap: .4rem; }
-  .hero .actions .btn { font-size: .8rem; padding-inline: .3rem; } .hero .actions img { display: none; } .hero-text ~ .listen { font-size: .9rem; } .classes .btn { padding-inline: .5rem; font-size: .95rem; }
+  .hero .actions .btn { font-size: .8rem; padding-inline: .3rem; } .hero .actions img { display: none; } .listen span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .classes .btn { padding-inline: .5rem; font-size: .95rem; }
 }
 /* Telas baixas: tudo precisa caber sem cortar */
 @media (max-height: 43rem) {
   .classes article > p:not(.when) { display: none; }
-  :root { --drop: 1.7rem; --fold: .65; }
   .slide.ages { padding-block: 1rem; }
   .summit h2 { font-size: 1.5rem; } .summit .slide { padding-block: 1.1rem .9rem; } .summit .btn { margin-top: .9rem; } .summit .slide > h2 + p { margin-top: .5rem; }
   .summit address { margin-top: .6rem; } .copyright { margin-top: .3rem; }
@@ -332,9 +329,9 @@ main { position: relative; z-index: 1; }
 }
 /* Celular deitado */
 @media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
-  :root { --header: 3.1rem; --drop: 1.2rem; --fold: .74; --notch: .7rem; }
+  :root { --header: 3.6rem; --notch: .7rem; }
   .js .site-nav li a { min-height: 2.75rem; border-top-width: .3rem; } .js .nav-cta { min-height: 3rem; padding-block: .4rem; }
-  h1 { font-size: 1.8rem; } .hero { min-height: 0; padding-top: calc(var(--header) + var(--drop) + .8rem); padding-bottom: .8rem; } .hero-text { width: 50vw; }
+  h1 { font-size: 1.8rem; } .hero { min-height: 0; padding-top: calc(var(--header) + 1.4rem); padding-bottom: .8rem; } .hero-text { width: 50vw; }
   .hero-text p { font-size: 1rem; line-height: 1.4; margin: .7rem 0 .9rem; } .hero .btn { min-height: 2.9rem; padding: .5rem .8rem; font-size: .95rem; } .listen { bottom: 18px; padding: 0 .8rem; min-height: 2.75rem; } .listen span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sheet { width: 52vw; } .slide, .slide.ages { padding: .7rem 1rem; font-size: 1rem; } .ages h2 { font-size: 1.2rem; }
   .js .age-control { grid-template-columns: 4.6rem 1fr; margin: .1rem 0 .3rem; } .age-number { font-size: 2.5rem; } .age-slider input { height: 2.2rem; } .age-bands button { min-height: 2.2rem; }
