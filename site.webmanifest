@@ -1,0 +1,14 @@
+{
+  "name": "STEP English School",
+  "short_name": "STEP",
+  "description": "Aulas de inglês em Santa Teresa/ES a partir dos 5 anos.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#dbe7ff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
