@@ -173,7 +173,7 @@ window.StepScene = (function () {
     deck.rotation.x = Math.PI / 2; board.add(deck);
     [-0.85, 0.85].forEach(function (x) {
       [-0.26, 0.26].forEach(function (z) {
-        var w = mesh(new T.CylinderGeometry(0.14, 0.14, 0.15, 18), white, x, -0.24, z); w.rotation.x = Math.PI / 2; board.add(w);
+        var w = mesh(new T.CylinderGeometry(0.14, 0.14, 0.15, 18), dark, x, -0.24, z); w.rotation.x = Math.PI / 2; board.add(w);
       });
     });
     board.position.set(0.1, -0.15, 0); board.rotation.set(0.35, -0.25, 0.14);
@@ -473,7 +473,7 @@ window.StepScene = (function () {
 
   /* ==================== Montagem ==================== */
   function create(canvas, options) {
-    var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance" });
+    var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
     var scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, 0.1, 220);
     scene.fog = new T.Fog("#dbe7ff", 22, 92);
@@ -481,7 +481,7 @@ window.StepScene = (function () {
     var hemi = new T.HemisphereLight("#ffffff", "#8fa3d8", 1.5), sun = new T.DirectionalLight("#fff4e0", 2.8);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
-    scene.add(hemi, sun, sun.target);
+    scene.add(hemi, sun, sun.target); hemi.layers.enable(1); sun.layers.enable(1);
 
     // Luz ambiente vinda de um pequeno céu: dá brilho e volume aos materiais
     (function () {
@@ -513,10 +513,10 @@ window.StepScene = (function () {
     var flowers = new T.InstancedMesh(flowerClump(), mat(WHITE, { vertexColors: true, side: T.DoubleSide, roughness: 0.55 }), beds.length);
     flowers.castShadow = true; flowers.frustumCulled = false; scene.add(flowers);
 
-    // Cada conjunto flutua ao lado da escada enquanto a idade está na sua faixa: [grupo, primeira idade, última]
-    var props = [[kidsProps(), 5, 12], [teensProps(), 13, 17], [adultsProps(), 18, 18]].map(function (a) {
+    // Cada conjunto flutua ao lado da escada enquanto a idade está na sua faixa: [grupo, primeira idade, última, ajuste para encostar à direita no celular]
+    var props = [[kidsProps(), 5, 12, 0.06], [teensProps(), 13, 17, 0.45], [adultsProps(), 18, 18, 0.14]].map(function (a) {
       var holder = new T.Group(); holder.add(a[0]); scene.add(holder);
-      return { holder: holder, inner: a[0], from: a[1] - 5 + FIRST_AGE, to: a[2] - 5 + FIRST_AGE, show: 0 };
+      return { holder: holder, inner: a[0], from: a[1] - 5 + FIRST_AGE, to: a[2] - 5 + FIRST_AGE, show: 0, side: a[3] };
     });
 
     var end = summit(), endP = N + 1.6;
@@ -536,6 +536,17 @@ window.StepScene = (function () {
     var ray = new T.Raycaster(), ndc = new T.Vector2(), cA = new T.Color(), cB = new T.Color();
     var KEYS = ["p", "back", "up", "r", "ahead", "lift", "lr", "ox", "oy", "fov", "px", "py", "ps", "sx", "sy"];
     var birdReady = false;
+    // Camada da frente: os objetos das turmas (camada 1) desenhados à parte e copiados para um canvas acima do painel
+    var front = null, frontCam = new T.PerspectiveCamera(24.1, 1 / 1.1, 1, 60), frontCtx = null, layered = 0; frontCam.layers.set(1);
+    function setLayer(n) { if (n === layered) return; layered = n; props.forEach(function (o) { o.holder.traverse(function (m) { m.layers.set(n); }); }); }
+    function drawFront() {
+      var w = front.size, h = Math.round(w * 1.1), px = Math.round(w * dpr), py = Math.round(h * dpr), el = front.el; if (el.width !== px) { el.width = px; el.height = py; }
+      frontCam.quaternion.copy(camera.quaternion); frontCam.position.copy(camera.position).addScaledVector(v1.set(0, 1, 0).applyQuaternion(camera.quaternion), 1.47).addScaledVector(v1.set(1, 0, 0).applyQuaternion(camera.quaternion), 0.14);
+      renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true); renderer.shadowMap.autoUpdate = false;
+      renderer.render(scene, frontCam);
+      renderer.shadowMap.autoUpdate = true; renderer.setScissorTest(false); renderer.setViewport(0, 0, width, height);
+      frontCtx = frontCtx || el.getContext("2d"); frontCtx.clearRect(0, 0, px, py); frontCtx.drawImage(canvas, 0, canvas.height - py, px, py, 0, 0, px, py);
+    }
 
     function resize() {
       width = canvas.clientWidth; height = canvas.clientHeight; if (!width || !height) return;
@@ -574,10 +585,10 @@ window.StepScene = (function () {
     // Traz um ponto para dentro da área livre da tela, na mesma distância da câmera.
     // w/up/down: tamanho do objeto. Devolve a escala que cabe no espaço.
     var F = new T.Vector3(), G = new T.Vector3();
-    function keepFree(point, w, up, down, floor) {
+    function keepFree(point, w, up, down) {
       if (!free) return 1;
       F.copy(point).applyMatrix4(camera.matrixWorldInverse); var unit = height / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(1, -F.z)); // pixels por unidade
-      var fw = free.right - free.left, bottom = floor || free.bottom, fh = bottom - free.top, k = clamp(Math.min(fw / (2 * w * unit), (fh - 12) / ((up + down) * unit)), 0.45, 1);
+      var fw = free.right - free.left, bottom = free.bottom, fh = bottom - free.top, k = clamp(Math.min(fw / (2 * w * unit), (fh - 12) / ((up + down) * unit)), 0.45, 1);
       G.copy(point).project(camera); var x = (G.x + 1) / 2 * width, y = (1 - G.y) / 2 * height, m = unit * k;
       var nx = clamp(x, Math.min(free.left + w * m, free.right - w * m), free.right - w * m), ny = clamp(y, free.top + up * m + 6, Math.max(free.top + up * m + 6, bottom - down * m - 6));
       if (nx !== x || ny !== y) point.set(nx / width * 2 - 1, 1 - ny / height * 2, G.z).unproject(camera);
@@ -638,17 +649,24 @@ window.StepScene = (function () {
       v2.set(1, 0, 0).applyQuaternion(camera.quaternion); sun.position.addScaledVector(v2, -7); v2.set(0, 0, 1).applyQuaternion(camera.quaternion); sun.position.addScaledVector(v2, 9); sun.position.y += 12;
 
       updateStairs(p, dt); updateBird(p, dt);
+      setLayer(front ? 1 : 0); var shown = false;
       props.forEach(function (o, i) {
         var on = focus >= o.from && focus <= o.to ? 1 : 0;
         o.show = still ? on : damp(o.show, on, 6, dt);
-        o.holder.visible = o.show > 0.01; o.holder.scale.setScalar(Math.max(0.001, cur.ps * o.show));
+        o.holder.visible = o.show > 0.01; shown = shown || o.holder.visible; o.holder.scale.setScalar(Math.max(0.001, cur.ps * o.show));
+        if (front) { // cresce no lugar
+          v1.set(o.side, (still ? 0 : Math.sin(time * 0.9 + i) * 0.05) - (1 - o.show) * 0.6, -12).applyQuaternion(camera.quaternion);
+          o.holder.position.copy(camera.position).add(v1); o.holder.scale.setScalar(Math.max(0.001, o.show)); o.holder.quaternion.copy(camera.quaternion);
+          if (!still) o.inner.rotation.y = Math.sin(time * 0.5 + i) * 0.12; return;
+        }
         // Entra de baixo e sai por cima, na direção em que se sobe
         v1.set(cur.px, cur.py + (still ? 0 : Math.sin(time * 0.9 + i) * 0.08 + (1 - o.show) * (focus > o.to ? 3 : -3)), -12).applyQuaternion(camera.quaternion);
-        o.holder.position.copy(camera.position).add(v1); var room = on ? keepFree(o.holder.position, 1.9 * cur.ps, 3.2 * cur.ps, 0.8 * cur.ps, free && free.props) : 1; o.holder.scale.multiplyScalar(room); o.holder.quaternion.copy(camera.quaternion);
+        o.holder.position.copy(camera.position).add(v1); var room = on ? keepFree(o.holder.position, 1.9 * cur.ps, 3.2 * cur.ps, 0.8 * cur.ps) : 1; o.holder.scale.multiplyScalar(room); o.holder.quaternion.copy(camera.quaternion);
         if (!still) o.inner.rotation.y = Math.sin(time * 0.5 + i) * 0.12;
       });
       end.group.visible = p > 21; end.hinge.rotation.y = smooth(clamp((p - 29) / 4, 0, 1)) * 1.95;
       end.flag.uTime.value = still ? 1 : time; skyU.time.value = time;
+      if (front && shown) drawFront();
       renderer.render(scene, camera);
     }
 
@@ -669,6 +687,7 @@ window.StepScene = (function () {
       wordCount: BEFORE.length, firstAge: FIRST_AGE, stepCount: N,
       setShot: function (s) { target = s; },
       setFree: function (f) { free = f; }, // área da tela sem texto, em pixels
+      setFront: function (f) { front = f; }, // {el, size} no celular; null desenha os objetos na própria cena
       setFocus: function (i) { focus = i; }, // -1: nenhum degrau em destaque
       setPointer: function (x, y) { pointer.x = x; pointer.y = y; },
       frame: function (ms) { var dt = Math.min(ms / 1000, 0.05); time += dt; draw(dt); if (!still) adapt(ms); },

@@ -24,8 +24,9 @@ Plain HTML, CSS and JavaScript. No framework, no build step.
 - **One timeline:** the scroll position is smoothed once per frame and drives both the text panel and the camera, so they never drift apart. Section timings are in `T`, in screens scrolled.
 - **The panel** only uses `transform` and `clip-path` while it moves, so the browser doesn't redo the layout.
 - **Free area:** each frame, `script.js` works out which part of the screen no text covers. On phones the camera centers on it, and the hummingbird never leaves it.
-- **Scroll stops:** one swipe, wheel turn or key press goes at most to the next stop, however strong it is, and leftover trackpad momentum doesn't count as a new gesture. Sections taller than the screen scroll freely up to their end. With reduced motion on, scrolling is the browser's own.
+- **Scroll stops:** one swipe, wheel turn or key press goes at most to the next stop, and the page finishes the trip to it, in both directions. Someone already arriving at a stop counts as being there, so the next gesture always moves on. Sections taller than the screen scroll freely until close to their ends. With reduced motion on, scrolling is the browser's own.
 - **Step cutouts:** each section overlaps the one before it by the deepest cut its edge can make, so an opening step never exposes the 3D scene.
+- **Class objects on phones:** drawn in a small extra pass and copied to a transparent canvas, so they can stand in front of the panel without a second WebGL context.
 - **Address bar:** the scene is sized to the tallest screen (`lvh`) and the panel follows the visible one, so nothing jumps when a phone hides its address bar.
 - **The hummingbird**, symbol of Santa Teresa, is sculpted in code: a lofted body, individual feathers, a small shader for the shimmering plumage and spring physics for the flight. Tap it.
 - **Drawing cost:** steps and their phrases are instanced, with all phrases in one texture atlas, so the whole scene takes about 90 draw calls.

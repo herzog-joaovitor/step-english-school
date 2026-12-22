@@ -120,13 +120,15 @@ main { position: relative; z-index: 1; }
 .js .journey .slide { position: absolute; inset: 0 0 auto; will-change: transform, opacity; }
 .js .journey .slide:not(.live) { pointer-events: none; }
 
+.props { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; will-change: transform; }
+
 /* ---------- Início ---------- */
 .hero { position: relative; height: 100svh; min-height: 24rem; padding: calc(var(--header) + 2rem) var(--gutter) 2rem; display: flex; flex-direction: column; justify-content: center; }
 .hero-text { width: min(40rem, 44vw); }
 .js .hero-text > *, .listen { will-change: transform, opacity; }
 .hero-text p { margin: 1.4rem 0 1.8rem; max-width: 27em; font-size: clamp(1.05rem, 1.4vw, 1.3rem); color: var(--navy); }
 .listen {
-  position: absolute; right: calc(var(--gutter) + 12.5rem); bottom: 18px; display: inline-flex; align-items: center; gap: .6rem; min-height: 2.9rem; padding: .5rem 1rem;
+  position: absolute; right: var(--gutter); bottom: 1.5rem; display: inline-flex; align-items: center; gap: .6rem; min-height: 2.9rem; padding: .5rem 1rem;
   border: 0; border-radius: .3rem; background: var(--navy); color: #fff; font: 600 1rem Archivo, Arial, sans-serif; cursor: pointer;
 }
 .listen[hidden] { display: none; }
@@ -213,18 +215,25 @@ main { position: relative; z-index: 1; }
 .map iframe { display: block; width: 100%; height: 15rem; border: 0; margin-top: .5rem; }
 .copyright { margin: 1.4rem 0 0; font-size: .95rem; }
 
-/* ---------- Convite para continuar ---------- */
-.cue {
-  position: fixed; z-index: 13; left: 0; top: 0; display: flex; align-items: center; justify-content: center; height: 2.75rem; min-width: 2.75rem; padding: 0 .7rem; border: 0; border-radius: .3rem;
-  background: #fff; color: var(--navy); font: 700 1rem Archivo, Arial, sans-serif; white-space: nowrap; cursor: pointer; box-shadow: 0 .25rem 0 #a9bbe6, 0 .5rem 1.2rem rgba(15,26,69,.25);
-  opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; will-change: transform;
+/* ---------- Aviso de que há mais ----------
+   O cabeçalho espelhado: uma aba em degraus que sobe da borda de baixo quando a pessoa para, e se recolhe quando ela rola. */
+.hint {
+  --paper: #fff; --s: .7rem; --tab: 2.1rem; --shape: polygon(0 100%, 0 66%, var(--s) 66%, var(--s) 33%, calc(2*var(--s)) 33%, calc(2*var(--s)) 0, calc(100% - 2*var(--s)) 0, calc(100% - 2*var(--s)) 33%, calc(100% - var(--s)) 33%, calc(100% - var(--s)) 66%, 100% 66%, 100% 100%);
+  position: fixed; z-index: 13; left: 50%; bottom: 0; margin: 0; display: flex; align-items: center; gap: .45rem; height: var(--tab); padding: .2rem calc(2*var(--s) + 1rem) 0;
+  color: var(--navy); font-size: .95rem; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none;
+  visibility: hidden; transform: translate(-50%, 110%); transition: transform .3s cubic-bezier(.5,0,.8,.4), visibility 0s .3s, color .5s;
 }
-.cue.on { opacity: 1; visibility: visible; }
-.cue span { max-width: 0; overflow: hidden; opacity: 0; transition: max-width .45s cubic-bezier(.3,.9,.3,1), opacity .3s, margin .45s; }
-.cue.say span { max-width: 9rem; opacity: 1; margin-right: .5rem; }
-.cue svg { width: 1.3rem; height: 1.3rem; flex: none; color: var(--red); }
-.cue.say svg { animation: nudge 1.5s ease-in-out infinite; }
-@keyframes nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(.3rem); } }
+.hint::before, .hint::after { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(0 100%, 0 100%, var(--s) 100%, var(--s) 100%, calc(2*var(--s)) 100%, calc(2*var(--s)) 0, calc(100% - 2*var(--s)) 0, calc(100% - 2*var(--s)) 100%, calc(100% - var(--s)) 100%, calc(100% - var(--s)) 100%, 100% 100%, 100% 100%); transition: clip-path .3s, background-color .5s; }
+.hint::before { background: var(--red); }
+.hint::after { background: var(--paper); transform: translateY(.2rem); }
+.hint.on { visibility: visible; transform: translate(-50%, 0); transition: transform .55s cubic-bezier(.2,.95,.3,1), visibility 0s, color .5s; }
+.hint.on::before, .hint.on::after { clip-path: var(--shape); transition: clip-path .5s .3s cubic-bezier(.2,.95,.3,1), background-color .5s; }  /* sobe primeiro, depois abre os degraus */
+.hint.is-night { --paper: #142058; color: #fff; }
+.hint svg { width: 1.05rem; height: 1.05rem; color: var(--red); }
+.hint.is-night svg { color: #ffc247; }
+.hint.on svg { animation: nudge 1.5s ease-in-out infinite; }
+@keyframes nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(.25rem); } }
+html:not(.js) .hint { display: none; }
 
 /* ---------- Legenda do degrau e WhatsApp ---------- */
 .caption {
@@ -285,14 +294,14 @@ main { position: relative; z-index: 1; }
   .hero-text p { margin: .9rem 0 1.2rem; line-height: 1.45; }
   .hero .actions { gap: .6rem; }
   .hero .actions .btn { flex: 1 1 auto; padding-inline: .6rem; font-size: .97rem; gap: .45rem; letter-spacing: -.01em; }
-  .listen { right: auto; left: var(--gutter); bottom: 1.1rem; white-space: nowrap; min-height: 2.75rem; padding: 0 .85rem; }
+  .listen { bottom: 3.1rem; white-space: nowrap; min-height: 2.75rem; padding: 0 .85rem; }
 
   /* O painel fica embaixo, perto do polegar; a escada ocupa o espaço que sobra */
   :root { --header: 3.75rem; }
   .sheet { width: 100%; margin-left: 0; }
   .js .sheet { box-shadow: 0 12rem 0 var(--paper); }  /* continua abaixo da tela: nada aparece quando a barra de endereço some */
   .slide { padding: 1.5rem var(--gutter) 1.6rem; }
-  .slide.ages { padding-bottom: 1.3rem; }
+  .js .journey .slide { padding-bottom: 2.9rem; }  /* lugar da aba de aviso */
   .js .age-control { grid-template-columns: 7rem 1fr; gap: .8rem; margin: .6rem 0 .8rem; }
   .age-number { font-size: 3.7rem; }
   .classes .btn, .summit .btn { width: 100%; }
@@ -310,7 +319,7 @@ main { position: relative; z-index: 1; }
   .private .btn { width: 100%; }
 }
 @media (max-width: 24rem) {
-  .listen, .cue { font-size: .92rem; } .listen { padding: 0 .65rem; gap: .4rem; } .cue { padding: 0 .55rem; } .cue.say span { margin-right: .3rem; }
+  .listen { font-size: .92rem; padding: 0 .65rem; gap: .4rem; }
   h1 { font-size: 1.95rem; }
   .hero { padding-top: calc(var(--header) + 1.6rem); }
   .hero-text p { font-size: 1rem; }
@@ -323,11 +332,12 @@ main { position: relative; z-index: 1; }
 /* Telas baixas: tudo precisa caber sem cortar */
 @media (max-height: 43rem) {
   .classes article > p:not(.when) { display: none; }
-  .slide.ages { padding-block: 1rem; }
-  .summit h2 { font-size: 1.5rem; } .summit .slide { padding-block: 1.1rem .9rem; } .summit .btn { margin-top: .9rem; } .summit .slide > h2 + p { margin-top: .5rem; }
+  .slide.ages { padding-top: 1rem; } .hint { --tab: 1.85rem; font-size: .88rem; }
+  .summit h2 { font-size: 1.5rem; } .summit .slide { padding-top: 1.1rem; } .summit .btn { margin-top: .9rem; } .summit .slide > h2 + p { margin-top: .5rem; }
   .summit address { margin-top: .6rem; } .copyright { margin-top: .3rem; }
   .ages h2 { font-size: 1.5rem; }
 }
+@media (max-height: 43rem) and (max-aspect-ratio: 1/1) { .js .journey .slide { padding-bottom: 2.4rem; } }
 /* Celular deitado */
 @media (max-height: 30rem) and (min-aspect-ratio: 1/1) {
   :root { --header: 3.6rem; --notch: .7rem; }
