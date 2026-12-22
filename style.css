@@ -206,7 +206,8 @@ main { position: relative; z-index: 1; }
 .stair h3 { color: #fff; font-size: 1.4rem; } .stair p { margin: .5rem 0 0; }
 
 /* ---------- Topo da escada ---------- */
-.js .summit { height: calc(100lvh + 65svh); }
+.js .summit { height: 165svh; }
+.js .summit .stage { height: 100svh; overflow: visible; }  /* com 100lvh, no fim da página o painel subiria a altura da barra de endereço */
 .summit .btn { margin-top: 1.3rem; }
 .js .summit .sheet { max-height: calc(100svh - var(--header) - 1rem); overflow-y: auto; overscroll-behavior: auto; }
 .summit address { font-style: normal; margin-top: 1.6rem; display: grid; gap: .3rem; }

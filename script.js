@@ -120,7 +120,7 @@
     M.sheetW = sheet.offsetWidth; M.gutter = portrait.matches ? 0 : heroText.offsetLeft;
     M.pad = parseFloat(getComputedStyle(header).paddingLeft); M.heroEnd = heroText.offsetTop + heroText.offsetHeight;
     M.summit = top(summit); M.last = root.scrollHeight - Math.min(M.h, window.innerHeight); M.endH = endSheet.offsetHeight;
-    M.grows = grows.map(top); M.photo = top(photo); M.photoH = photo.offsetHeight; placeMarker(); M.stairs = top(stairs[0].parentNode);
+    M.grows = grows.map(top); M.photo = top(photo); M.photoH = photo.offsetHeight; placeMarker();
     measureStops(); wake();
   }
   function jump(t, how) { release(); goal = null; window.scrollTo({ top: Math.round(t * M.h) + 1, behavior: how || "instant" }); }
@@ -176,7 +176,7 @@
     grows.forEach(function (el, i) { el.style.setProperty("--grow", edge((M.grows[i] - y) / view).toFixed(4)); });
     grows[2].style.setProperty("--fall", edge((M.summit - y) / view).toFixed(4));
     photo.style.setProperty("--corner", still.matches ? 1 : (ease(clamp((y + view * .85 - M.photo) / (view * .4), 0, 1)) * ease(clamp((M.photo + M.photoH - y - M.head) / (view * .35), 0, 1))).toFixed(4));
-    stairs.forEach(function (el, i) { el.style.setProperty("--in", still.matches || tall ? 1 : ease(clamp((y + M.h - M.stairs) / (M.h * .5) - .25 - i * .22, 0, 1)).toFixed(4)); });
+    stairs.forEach(function (el, i) { el.style.setProperty("--in", still.matches || tall ? 1 : ease(clamp((y - M.grows[2] + M.h * .62) / (M.h * .56) * 1.6 - i * .3, 0, 1)).toFixed(4)); });
 
     var line = y + M.head + 1, mid = y + M.h * .4, night = (t > T.ages[0] + 1 && age === 18 && t < T.end + 1) || (line >= M.grows[0] + M.h * .1 && line < M.grows[1]);
     setCurrent(t < .45 ? "" : t < T.swap2[1] - .1 ? "#diferenciais" : t < T.end + .5 ? "#turmas" : mid < M.grows[1] ? "#horarios" : mid < M.grows[2] ? "#professora" : y > M.summit - M.h * .5 ? "#contato" : "", night);
@@ -252,14 +252,14 @@
      a chegar exatamente nela, subindo ou descendo. Quem já está quase lá é tratado como quem chegou: o gesto
      seguinte sempre avança. Dentro de uma seção mais alta que a tela a leitura é livre até perto das pontas.
      Com "menos movimento", a rolagem é a comum. */
-  var gliding = 0, goal = null, speed = 0;
+  var gliding = 0, goal = null, speed = 0, since = 0;
   function measureStops() {
     M.bottom = root.scrollHeight - window.innerHeight;
     M.stops = [0, .85, 1.5].concat([0, 8, 13].map(function (i) { return mix(T.ages[0], T.ages[1], i / 13); })).map(function (t) { return Math.round(t * M.h); }); // 5, 13 e 18 anos: uma parada por turma
     M.free = [];
     M.grows.forEach(function (top, i) {
       var end = Math.round((M.grows[i + 1] || M.summit) - window.innerHeight); top = Math.round(top); M.stops.push(top);
-      if (end > top + M.h * .2) { M.stops.push(end); M.free.push([top, end]); } // sobra menor que isso é só margem
+      if (end - top > parseFloat(getComputedStyle(grows[i]).paddingBottom) - 56) { M.stops.push(end); M.free.push([top, end]); } // passa da tela mais do que a margem de baixo: há texto para ler
     });
     M.stops.push(M.bottom);
   }
@@ -282,13 +282,13 @@
   function reading(y, dir) { return M.free.some(function (f) { return y >= f[0] - 4 && y <= f[1] + 4 && (dir > 0 ? y < f[1] - 4 : y > f[0] + 4); }); }
   // Na leitura, quem ia parar perto da ponta da seção é levado até ela
   function assist(y, dir, lim, reach) { y = clamp(y, lim.lo, lim.hi); return dir > 0 ? (lim.hi - y < M.h * reach ? lim.hi : y) : (y - lim.lo < M.h * reach ? lim.lo : y); }
-  // Mola sem repique: parte da velocidade do gesto e desacelera até o destino
+  // Mola sem repique: parte da velocidade do gesto e desacelera até o destino. Viagens longas levam mais tempo, no mesmo ritmo das curtas
   function glide(to, v, rate) {
-    release(); to = clamp(Math.round(to), 0, M.bottom); goal = to;
+    release(); to = clamp(Math.round(to), 0, M.bottom); goal = to; since = performance.now();
     if (still.matches) { window.scrollTo({ top: to, behavior: "instant" }); return; }
-    var d = window.scrollY - to, t0 = performance.now(), v0 = v || 0; if (Math.abs(d) < 1) { goal = null; return; }
+    var d = window.scrollY - to, t0 = performance.now(), v0 = clamp(v || 0, -2.2 * M.h, 2.2 * M.h); if (Math.abs(d) < 1) { goal = null; return; }
     if (v0 * d > 0) v0 = 0; // o gesto ia para o outro lado
-    var w = Math.max(rate || 5.4, Math.abs(v0 / d)), k = v0 + w * d;
+    var w = Math.max(rate || Math.min(5.4, 5 * M.h / Math.abs(d)), Math.abs(v0 / d)), k = v0 + w * d;
     (function step(now) {
       var t = Math.max(0, now - t0) / 1000, e = Math.exp(-w * t), x = (d + k * t) * e; speed = (k - w * (d + k * t)) * e;
       if (t > 0 && Math.abs(x) < 1.5 && Math.abs(speed) < 40) { release(); goal = null; window.scrollTo({ top: to, behavior: "instant" }); return; }
@@ -307,7 +307,7 @@
   var touch = null;
   window.addEventListener("touchstart", function (e) {
     var p = e.touches[0]; if (e.touches.length > 1 || still.matches) { touch = null; return; }
-    touch = { x: p.clientX, y: p.clientY, from: window.scrollY, goal: goal, mode: "", log: [] }; touch.start = origin(touch.from, goal); release(); goal = null; wheel.next = 0; hint.classList.remove("on");
+    touch = { x: p.clientX, y: p.clientY, from: window.scrollY, goal: goal, mode: "", log: [], again: performance.now() - since > 220 }; touch.start = origin(touch.from, goal); release(); goal = null; wheel.next = 0; hint.classList.remove("on");
   }, { passive: true });
   window.addEventListener("touchmove", function (e) {
     if (!touch || touch.mode === "native") return;
@@ -316,7 +316,8 @@
       if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
       var pull = dy < 0 && touch.from <= 1; // puxar para atualizar
       if (e.touches.length > 1 || Math.abs(dx) > Math.abs(dy) || pull || !e.cancelable || !ours(e.target, dy)) { touch.mode = "native"; return; }
-      touch.mode = "ours"; touch.lim = limits(touch.start); touch.y = p.clientY; dy = 0;
+      touch.mode = "ours"; if (touch.goal !== null && touch.again && (touch.goal - touch.from) * dy > 0) touch.start = touch.goal; // outro gesto durante a viagem: continua a partir do destino
+      touch.lim = limits(touch.start); touch.y = p.clientY; dy = 0;
     }
     e.preventDefault();
     var y = touch.from + dy, lo = touch.lim.lo, hi = touch.lim.hi, give = function (over) { return 34 * (1 - Math.exp(-over / 160)); };
