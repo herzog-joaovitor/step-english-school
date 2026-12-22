@@ -23,7 +23,8 @@ Plain HTML, CSS and JavaScript. No framework, no build step.
 
 - **One timeline:** the scroll position is smoothed once per frame and drives both the text panel and the camera, so they never drift apart. Section timings are in `T`, in screens scrolled.
 - **The panel** only uses `transform` and `clip-path` while it moves, so the browser doesn't redo the layout.
-- **On phones**, the camera frames itself in the space the panel leaves free.
+- **Free area:** each frame, `script.js` works out which part of the screen no text covers. On phones the camera centers on it, and the hummingbird never leaves it.
+- **Address bar:** the scene is sized to the tallest screen (`lvh`) and the panel follows the visible one, so nothing jumps when a phone hides its address bar.
 - **The hummingbird**, symbol of Santa Teresa, is sculpted in code: a lofted body, individual feathers, a small shader for the shimmering plumage and spring physics for the flight. Tap it.
 - **Drawing cost:** steps and their phrases are instanced, with all phrases in one texture atlas, so the whole scene takes about 90 draw calls.
 - **Slow devices:** the resolution drops automatically if frames take too long. Nothing is drawn while the staircase is covered or the tab is hidden.

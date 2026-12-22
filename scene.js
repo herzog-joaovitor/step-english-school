@@ -529,7 +529,7 @@ window.StepScene = (function () {
     var still = options.still;            // pessoa pediu menos movimento
     var target = null, cur = null;        // enquadramento desejado e atual
     var time = 0, intro = still ? 1 : 0;
-    var grow = new Float32Array(N), press = new Float32Array(N), raised = new Float32Array(N), focus = -1;
+    var free = null, grow = new Float32Array(N), press = new Float32Array(N), raised = new Float32Array(N), focus = -1;
     var pointer = { x: 0, y: 0, sx: 0, sy: 0 }, visit = null;
     var width = 0, height = 0, dpr = 1, maxDpr = 1, slow = 0, frames = 0;
     var v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), look = new T.Vector3(), birdPos = new T.Vector3(), M = new T.Matrix4(), E = new T.Euler(), Q = new T.Quaternion(), S = new T.Vector3(), O = new T.Object3D();
@@ -571,7 +571,20 @@ window.StepScene = (function () {
       stairs.tread.instanceMatrix.needsUpdate = true; flowers.instanceMatrix.needsUpdate = true;
     }
 
-    var vel = new T.Vector3(), bank = 0, trick = 0, startled = 0;
+    // Traz um ponto para dentro da área livre da tela, na mesma distância da câmera.
+    // w/up/down: tamanho do objeto. Devolve a escala que cabe no espaço.
+    var F = new T.Vector3(), G = new T.Vector3();
+    function keepFree(point, w, up, down, floor) {
+      if (!free) return 1;
+      F.copy(point).applyMatrix4(camera.matrixWorldInverse); var unit = height / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(1, -F.z)); // pixels por unidade
+      var fw = free.right - free.left, bottom = floor || free.bottom, fh = bottom - free.top, k = clamp(Math.min(fw / (2 * w * unit), (fh - 12) / ((up + down) * unit)), 0.45, 1);
+      G.copy(point).project(camera); var x = (G.x + 1) / 2 * width, y = (1 - G.y) / 2 * height, m = unit * k;
+      var nx = clamp(x, Math.min(free.left + w * m, free.right - w * m), free.right - w * m), ny = clamp(y, free.top + up * m + 6, Math.max(free.top + up * m + 6, bottom - down * m - 6));
+      if (nx !== x || ny !== y) point.set(nx / width * 2 - 1, 1 - ny / height * 2, G.z).unproject(camera);
+      return k;
+    }
+
+    var fit = 1, vel = new T.Vector3(), bank = 0, trick = 0, startled = 0;
     function updateBird(p, dt) {
       if (visit && time > visit.until) visit = null;
       var perch = visit ? visit.step : focus; // para no degrau tocado ou na idade escolhida
@@ -579,6 +592,7 @@ window.StepScene = (function () {
       onHelix(bp, perch >= 0 ? R + 0.75 : R + 0.4, perch >= 0 ? 1.12 : 1.5, v1);
       if (!still) { v1.y += Math.sin(time * 2.1) * 0.07 + Math.sin(time * 3.7) * 0.03; v1.x += Math.sin(time * 1.3) * 0.06; v1.z += Math.cos(time * 1.7) * 0.05; }
       v2.set(1, 0, 0).applyQuaternion(camera.quaternion); v1.addScaledVector(v2, pointer.sx * 0.5); v1.y -= pointer.sy * 0.3;
+      fit = damp(fit, keepFree(v1, 1.0, 1.05, 1.15), 8, dt); bird.root.scale.setScalar(1.05 * fit); // nunca atrás do texto
       if (!birdReady || still) { birdPos.copy(v1); if (!still) birdPos.addScaledVector(v2, -5).y += 3.5; vel.set(0, 0, 0); birdReady = true; }
       if (!still) { // mola: acelera, passa um pouco do ponto e assenta, como um beija-flor de verdade
         for (var n = 0; n < 2; n++) { var h = dt / 2; v3.copy(v1).sub(birdPos).multiplyScalar(26); vel.addScaledVector(v3, h).multiplyScalar(Math.exp(-7.6 * h)); birdPos.addScaledVector(vel, h); }
@@ -617,7 +631,7 @@ window.StepScene = (function () {
       camera.up.set(0, 1, 0); camera.lookAt(look);
       if (!still) { camera.translateX(pointer.sx * 0.35); camera.translateY(-pointer.sy * 0.2); camera.lookAt(look); }
       camera.fov = cur.fov; camera.setViewOffset(width, height, -cur.ox * width, -cur.oy * height, width, height);
-      camera.updateMatrixWorld();
+      camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       sky.position.copy(camera.position);
       v1.set(cur.sx, cur.sy + 0.03 * clamp((p - 24.4) / 1.4, 0, 1), -1).applyQuaternion(camera.quaternion); skyU.orb.value.copy(v1).normalize();
       onHelix(p + 4, R, 0, sun.target.position); sun.position.copy(sun.target.position);
@@ -630,7 +644,7 @@ window.StepScene = (function () {
         o.holder.visible = o.show > 0.01; o.holder.scale.setScalar(Math.max(0.001, cur.ps * o.show));
         // Entra de baixo e sai por cima, na direção em que se sobe
         v1.set(cur.px, cur.py + (still ? 0 : Math.sin(time * 0.9 + i) * 0.08 + (1 - o.show) * (focus > o.to ? 3 : -3)), -12).applyQuaternion(camera.quaternion);
-        o.holder.position.copy(camera.position).add(v1); o.holder.quaternion.copy(camera.quaternion);
+        o.holder.position.copy(camera.position).add(v1); var room = on ? keepFree(o.holder.position, 1.9 * cur.ps, 3.2 * cur.ps, 0.8 * cur.ps, free && free.props) : 1; o.holder.scale.multiplyScalar(room); o.holder.quaternion.copy(camera.quaternion);
         if (!still) o.inner.rotation.y = Math.sin(time * 0.5 + i) * 0.12;
       });
       end.group.visible = p > 21; end.hinge.rotation.y = smooth(clamp((p - 29) / 4, 0, 1)) * 1.95;
@@ -654,6 +668,7 @@ window.StepScene = (function () {
     var api = {
       wordCount: BEFORE.length, firstAge: FIRST_AGE, stepCount: N,
       setShot: function (s) { target = s; },
+      setFree: function (f) { free = f; }, // área da tela sem texto, em pixels
       setFocus: function (i) { focus = i; }, // -1: nenhum degrau em destaque
       setPointer: function (x, y) { pointer.x = x; pointer.y = y; },
       frame: function (ms) { var dt = Math.min(ms / 1000, 0.05); time += dt; draw(dt); if (!still) adapt(ms); },

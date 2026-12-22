@@ -13,7 +13,7 @@
 
   /* ---------- Menu ---------- */
   var header = $(".site-header"), toggle = $(".nav-toggle"), nav = $("#menu"), links = $$("#menu li a"), marker = $(".nav-marker");
-  var behind = [$("main"), $(".wa-float"), $(".skip-link")];
+  var behind = [$("main"), $(".wa-float"), $(".skip-link"), $(".cue")];
   function setMenu(open) {
     if (open === (toggle.getAttribute("aria-expanded") === "true")) return;
     toggle.setAttribute("aria-expanded", String(open)); $(".nav-label", toggle).textContent = open ? "Fechar" : "Menu";
@@ -45,8 +45,8 @@
   /* ---------- Linha do tempo ----------
      Tudo o que acontece no palco, medido em alturas de tela roladas. */
   var T = {
-    heroOut: [0.05, 0.6], sheetIn: [0.48, 1.05], swap1: [1.5, 1.95], swap2: [2.5, 2.95],
-    ages: [3.1, 6.7], sheetOut: [6.95, 7.5], end: 7.55
+    heroOut: [0.03, 0.42], sheetIn: [0.28, 0.72], swap1: [1.02, 1.34], swap2: [1.68, 2.0],
+    ages: [2.1, 4.1], sheetOut: [4.3, 4.68], end: 4.7
   };
 
   /* ---------- Idade: o controle e a rolagem são a mesma coisa ---------- */
@@ -102,19 +102,20 @@
   var journey = $(".journey"), stage = $(".stage", journey), heroText = $(".hero-text"), heroItems = $$(".hero-text > *"), listen = $(".listen");
   var sheet = $(".journey .sheet"), slides = $$(".journey .slide"), summit = $("#contato"), endSheet = $(".summit .sheet"), endInner = $$(".summit .sheet-body > *"), wa = $(".wa-float");
   var grows = $$(".night, .start"), stairs = $$(".stair li"), scene = null, onScreen = true;
-  var M = {}, sy = window.scrollY, raf = 0, last = 0;
+  var cue = $(".cue"), cueText = $("span", cue), idle = 0;
+  var M = {}, view = window.innerHeight, sy = window.scrollY, raf = 0, last = 0;
 
   function measure() {
     var y = window.scrollY, top = function (el) { return el.getBoundingClientRect().top + y; };
-    M.h = stage.offsetHeight; M.w = stage.offsetWidth; M.head = $(".site-header").offsetHeight;
-    journey.style.height = Math.round((T.end + 1) * M.h) + "px";
+    M.h = $(".hero").offsetHeight; M.canvas = $(".world").offsetHeight; M.cue = cue.offsetHeight; M.w = stage.offsetWidth; M.head = $(".site-header").offsetHeight;
+    journey.style.height = Math.round(T.end * M.h + stage.offsetHeight) + "px";
     M.slides = slides.map(function (el) { return el.offsetHeight; });
     M.max = Math.max.apply(null, M.slides); sheet.style.height = M.max + "px";
     M.notch = parseFloat(getComputedStyle(sheet).fontSize) * clamp(M.w * .02 / 16, 1, 1.5);
     var e = parseFloat(getComputedStyle(root).fontSize); M.notch = clamp(M.w * .02, e, e * 1.5);
     M.sheetW = sheet.offsetWidth; M.gutter = portrait.matches ? 0 : heroText.offsetLeft;
-    M.heroEnd = heroText.offsetTop + heroText.offsetHeight;
-    M.summit = top(summit); M.last = root.scrollHeight - M.h; M.endH = endSheet.offsetHeight;
+    M.pad = parseFloat(getComputedStyle(header).paddingLeft); M.heroEnd = heroText.offsetTop + heroText.offsetHeight;
+    M.summit = top(summit); M.last = root.scrollHeight - Math.min(M.h, window.innerHeight); M.endH = endSheet.offsetHeight;
     M.grows = grows.map(top); M.teacher = top($("#professora")); placeMarker(); M.stairs = stairs.length ? top(stairs[0].parentNode) : 0;
     wake();
   }
@@ -150,15 +151,15 @@
     // Painel: uma altura só, que vai de um conteúdo ao outro
     var a = seg(t, T.swap1), b = seg(t, T.swap2), enter = seg(t, T.sheetIn) * (1 - seg(t, T.sheetOut));
     var h = mix(mix(M.slides[0], M.slides[1], ease(a)), M.slides[2], ease(b));
-    var rise = buildSheet(sheet, h, enter, M.sheetW, tall ? M.h - h : M.head + (M.h - M.head - h) / 2);
+    var rise = buildSheet(sheet, h, enter, M.sheetW, tall ? view - h : M.head + (M.h - M.head - h) / 2);
     var ea = ease(a), eb = ease(b), h0 = M.slides[0], h1 = M.slides[1];
     lift(slides[0], rise - ea * h0, h0); lift(slides[1], rise + (1 - ea) * h0 - eb * h1, h0); lift(slides[2], rise + (1 - eb) * h1 + (1 - ea) * h0, h1);
     var agesOn = b > .75 && t < T.sheetOut[1]; slides[2].classList.toggle("live", agesOn);
     sheet.dataset.band = b > .5 ? bandOf(age) : "";
 
     // Último painel
-    var s = still.matches ? +(y > M.summit + M.h * .3) : clamp((y - M.summit - M.h * .55) / (M.h * .6), 0, 1);
-    var endTop = tall ? M.h - M.endH : M.head + (M.h - M.head - M.endH) / 2;
+    var s = still.matches ? +(y > M.summit + M.h * .3) : clamp((y - M.summit - M.h * .12) / (M.h * .5), 0, 1);
+    var endTop = tall ? view - M.endH : M.head + (M.h - M.head - M.endH) / 2;
     var endRise = buildSheet(endSheet, M.endH, s, M.sheetW, endTop);
     endInner.forEach(function (el) { el.style.transform = endRise ? "translate3d(0," + endRise.toFixed(2) + "px,0)" : ""; });
 
@@ -166,24 +167,38 @@
     grows.forEach(function (el, i) { el.style.setProperty("--grow", still.matches ? 1 : ease(clamp((y + M.h - M.grows[i]) / (M.h * .75), 0, 1)).toFixed(4)); });
     stairs.forEach(function (el, i) { el.style.setProperty("--in", still.matches || tall ? 1 : ease(clamp((y + M.h - M.stairs) / (M.h * .5) - .25 - i * .22, 0, 1)).toFixed(4)); });
 
-    var line = y + M.head + 1, mid = y + M.h * .4, night = (t > 5 && age === 18 && t < T.end + 1.2) || (line >= M.grows[0] + M.h * .1 && line < M.teacher);
-    setCurrent(t < .75 ? "" : t < 2.72 ? "#diferenciais" : t < T.end + .5 ? "#turmas" : mid < M.teacher ? "#horarios" : mid < M.grows[1] ? "#professora" : y > M.summit - M.h * .5 ? "#contato" : "", night);
+    var line = y + M.head + 1, mid = y + M.h * .4, night = (t > T.ages[0] + 1 && age === 18 && t < T.end + 1) || (line >= M.grows[0] + M.h * .1 && line < M.teacher);
+    setCurrent(t < .45 ? "" : t < T.swap2[1] - .1 ? "#diferenciais" : t < T.end + .5 ? "#turmas" : mid < M.teacher ? "#horarios" : mid < M.grows[1] ? "#professora" : y > M.summit - M.h * .5 ? "#contato" : "", night);
+
+    // Cabeçalho: escada aberta só no topo da página
+    header.style.setProperty("--open", still.matches ? +(y < 24) : (1 - ease(clamp(y / (M.h * .2), 0, 1))).toFixed(4));
+
+    // Área livre, em pixels, que nenhum texto cobre. A câmera e o beija-flor usam só este espaço.
+    var inJourney = y < M.h * (T.end + .5), e = ease(inJourney ? enter : s), panelH = inJourney ? h : M.endH, gone = ease(clamp(out * 2 - 1, 0, 1)), free = { left: 0, top: M.head, right: M.w, bottom: view };
+    if (tall) { free.top = mix(M.heroEnd, M.head, gone); free.bottom = view - panelH * e; free.props = free.bottom - M.cue * e; }
+    else free.left = Math.max((M.gutter + heroText.offsetWidth) * (1 - gone), (M.gutter + M.sheetW) * e);
+
+    // Convite: no início e sempre que ainda há caminho pela frente
+    var more = t < T.end - .1 || (y > M.summit - M.h * .5 && y < M.summit + M.h * .5);
+    cue.classList.toggle("on", more);
+    if (more) {
+      cueText.textContent = t < .3 ? "Role para subir" : "Continue"; if (t < .02) cue.classList.add("say");
+      var cy = view - M.cue - 18, cx = tall ? M.w - cue.offsetWidth - Math.max(12, M.pad * (1 - e)) : M.w - cue.offsetWidth - M.pad;
+      cue.style.transform = "translate3d(" + cx.toFixed(1) + "px," + (tall ? mix(cy, view - panelH - M.cue + 4, e) : cy).toFixed(1) + "px,0)";
+    }
 
     if (!scene) return;
-    // Espaço que o texto deixa livre: a câmera se centraliza nele
     var shot = shotAt(y);
-    if (tall) {
-      var top = mix(M.heroEnd, M.head, ease(clamp(out * 1.1, 0, 1))), bottom = y < M.h * (T.end + .5) ? M.h - h * ease(enter) : M.h - M.endH * ease(s);
-      var free = Math.max(.2, (bottom - top) / M.h);
-      shot.oy += (top + bottom) / 2 / M.h - .5;
-      shot.fov = 2 * Math.atan(Math.tan(shot.fov * Math.PI / 360) * clamp(.43 / free, 1, 1.4)) * 180 / Math.PI;
+    if (tall) { // o canvas é mais alto que a tela visível quando a barra de endereço aparece: a conta usa a altura dele
+      shot.oy += (free.top + free.bottom) / 2 / M.canvas - .5;
+      shot.fov = 2 * Math.atan(Math.tan(shot.fov * Math.PI / 360) * clamp(.43 / Math.max(.15, (free.bottom - free.top) / M.canvas), 1, 1.5)) * 180 / Math.PI;
     }
-    scene.setShot(shot);
-    scene.setFocus(t > 2.72 && t < 7.2 ? scene.firstAge + age - 5 : -1);
+    scene.setFree(free); scene.setShot(shot);
+    scene.setFocus(t > T.swap2[1] - .2 && t < T.sheetOut[0] + .25 ? scene.firstAge + age - 5 : -1);
   }
   function shotAt(y) {
     var set = portrait.matches ? TALL : WIDE, H = M.h, i = 0;
-    var keys = [[0, "hero"], [1.15 * H, "climb1"], [2.2 * H, "climb2"], [T.ages[0] * H, "age0"], [T.ages[1] * H, "age1"], [(T.end + .6) * H, "leave"], [M.summit - H * .5, "top0"], [M.summit + H * 1.15, "top1"]];
+    var keys = [[0, "hero"], [.85 * H, "climb1"], [1.5 * H, "climb2"], [T.ages[0] * H, "age0"], [T.ages[1] * H, "age1"], [(T.end + .6) * H, "leave"], [M.summit - H * .6, "top0"], [M.summit + H * .6, "top1"]];
     while (i < keys.length - 2 && keys[i + 1][0] <= y) i++;
     var a = keys[i], b = keys[i + 1], t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), from = set[a[1]], to = set[b[1]], out = {};
     if (still.matches) t = a[1] === "age0" ? Math.round(t * 13) / 13 : Math.round(t); // corta de um quadro para outro, sem viagem
@@ -196,8 +211,9 @@
   function frame(now) {
     raf = 0; var ms = last ? now - last : 16, y = clamp(window.scrollY, 0, Math.max(0, M.last)); last = now;
     if (Math.abs(y - sy) > M.h * 5) sy = y + (y > sy ? -1 : 1) * M.h * .6; // salto longo: não atravessa a página inteira
-    sy = still.matches ? y : mix(sy, y, 1 - Math.exp(-9 * Math.min(ms, 50) / 1000));
-    var settled = Math.abs(y - sy) < .3; if (settled) sy = y;
+    sy = still.matches ? y : mix(sy, y, 1 - Math.exp(-12 * Math.min(ms, 50) / 1000));
+    view = still.matches ? window.innerHeight : mix(view, window.innerHeight, 1 - Math.exp(-14 * Math.min(ms, 50) / 1000)); // acompanha a barra de endereço
+    var settled = Math.abs(y - sy) < .3 && Math.abs(view - window.innerHeight) < .5; if (settled) { sy = y; view = window.innerHeight; }
     showAge(5 + Math.round(clamp((y / M.h - T.ages[0]) / (T.ages[1] - T.ages[0]), 0, 1) * 13));
     paint(sy);
     if (scene && onScreen) scene.frame(ms);
@@ -207,6 +223,7 @@
   window.addEventListener("scroll", function () {
     var y = window.scrollY, away = y < M.h * (T.end + .4) || y > M.summit - M.h * .6;
     wa.classList.toggle("away", away); // some onde já existe um botão de WhatsApp na tela
+    cue.classList.remove("say"); clearTimeout(idle); idle = setTimeout(function () { cue.classList.add("say"); wake(); }, 1300); // parou? convida a continuar
     onScreen = y < M.h * (T.end + 1.05) || y > M.summit - M.h * 1.05; // coberta, a escada não é desenhada
     wake();
   }, { passive: true });
@@ -215,11 +232,20 @@
   window.addEventListener("resize", measure);
   measure(); wa.classList.toggle("away", window.scrollY < M.h * T.end);
 
+  // Tocar no convite leva à próxima parada
+  cue.hidden = false;
+  new ResizeObserver(wake).observe(cue);
+  cue.addEventListener("click", function () {
+    var t = window.scrollY / M.h, how = still.matches ? "instant" : "smooth", stops = [.85, 1.5, T.ages[0], mix(T.ages[0], T.ages[1], 8.1 / 13), T.ages[1]];
+    var next = stops.find(function (v) { return v > t + .06; });
+    if (next) jump(next, how); else if (t < T.end + .5) $("#horarios").scrollIntoView({ behavior: how }); else visit("#contato", how);
+  });
+
   // Links para dentro do palco levam ao momento certo da linha do tempo
-  var SPOTS = { "#inicio": 0, "#diferenciais": 1.2, "#turmas": T.ages[0] };
+  var SPOTS = { "#inicio": 0, "#diferenciais": .85, "#turmas": T.ages[0] };
   function visit(hash, how) {
     if (hash in SPOTS) jump(SPOTS[hash], how);
-    else if (hash === "#contato") window.scrollTo({ top: M.summit + M.h * 1.3, behavior: how });
+    else if (hash === "#contato") window.scrollTo({ top: M.last, behavior: how });
     else return false;
     return true;
   }
@@ -231,7 +257,7 @@
   window.addEventListener("load", function () { measure(); if (location.hash) visit(location.hash, "instant"); });
   // Quem navega pelo teclado também chega ao momento certo
   slides[2].addEventListener("focusin", function () { var t = window.scrollY / M.h; if (t < T.ages[0] - .05 || t > T.sheetOut[0]) goToAge(age); });
-  endSheet.addEventListener("focusin", function () { if (window.scrollY < M.summit + M.h * 1.1) visit("#contato", "instant"); });
+  endSheet.addEventListener("focusin", function () { if (window.scrollY < M.summit + M.h * .6) visit("#contato", "instant"); });
   heroText.addEventListener("focusin", function () { if (window.scrollY > M.h * .3 && window.scrollY < M.h * T.end) jump(0); });
 
   /* ---------- Mapa: só carrega o Google se a pessoa pedir ---------- */
