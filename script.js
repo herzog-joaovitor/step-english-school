@@ -118,7 +118,7 @@
     M.grows = grows.map(top); M.photo = top(photo); M.photoH = photo.offsetHeight; placeMarker(); M.stairs = top(stairs[0].parentNode);
     measureStops(); wake();
   }
-  function jump(t, how) { release(); window.scrollTo({ top: Math.round(t * M.h) + 1, behavior: how || "instant" }); }
+  function jump(t, how) { release(); goal = null; window.scrollTo({ top: Math.round(t * M.h) + 1, behavior: how || "instant" }); }
 
   // Trecho da linha do tempo, de 0 a 1. Com "menos movimento", troca de uma vez.
   function seg(t, range) { var v = clamp((t - range[0]) / (range[1] - range[0]), 0, 1); return still.matches ? +(v > .5) : v; }
@@ -243,74 +243,130 @@
   cue.hidden = false;
   new ResizeObserver(wake).observe(cue);
   cue.addEventListener("click", function () {
-    var y = window.scrollY, H = M.h, stops = [.85 * H, 1.5 * H, ageStop(0), ageStop(8), ageStop(13)].concat(M.grows, M.bottom);
-    var next = stops.find(function (v) { return v > y + H * .06; });
+    var y = window.scrollY, next = M.stops.find(function (v) { return v > y + M.h * .06; });
     if (next !== undefined) glide(next);
   });
 
-  /* ---------- Encaixe suave ----------
-     Quando a rolagem para entre duas cenas, a página termina o caminho sozinha, no sentido em que a pessoa ia.
-     Só depois de um gesto (roda, toque, teclado), nunca contra ele, e nunca dentro de uma seção mais alta que
-     a tela: ali a leitura é livre. Com "menos movimento", não existe. */
-  var gliding = 0, gesture = "", touching = false, resting = 0, heading = 1, lastY = window.scrollY, startY = lastY;
-  function ageStop(i) { return mix(T.ages[0], T.ages[1], i / 13) * M.h; }
+  /* ---------- Rolagem com paradas ----------
+     Um gesto (toque, roda ou tecla) leva no máximo até a próxima parada, por mais forte que seja; para passar
+     dela é preciso rolar de novo. Entre duas cenas a página termina o caminho sozinha. Dentro de uma seção mais
+     alta que a tela a leitura é livre, e a parada fica no fim dela. Com "menos movimento", a rolagem é a comum. */
+  var gliding = 0, goal = null, arrived = 0, speed = 0;
   function measureStops() {
-    M.bottom = root.scrollHeight - window.innerHeight; M.stops = [0, .85 * M.h, 1.5 * M.h]; M.free = [];
-    for (var i = 0; i < 14; i++) M.stops.push(ageStop(i));
+    M.bottom = root.scrollHeight - window.innerHeight;
+    M.stops = [0, .85, 1.5].concat([0, 8, 13].map(function (i) { return mix(T.ages[0], T.ages[1], i / 13); })).map(function (t) { return Math.round(t * M.h); }); // 5, 13 e 18 anos: uma parada por turma
+    M.free = [];
     M.grows.forEach(function (top, i) {
-      var end = (M.grows[i + 1] || M.summit) - window.innerHeight; M.stops.push(top);
-      if (end > top) { M.stops.push(end); M.free.push([top, end]); }
+      var end = Math.round((M.grows[i + 1] || M.summit) - window.innerHeight); top = Math.round(top); M.stops.push(top);
+      if (end > top + M.h * .12) { M.stops.push(end); M.free.push([top, end]); } // sobra menor que isso é só margem
     });
     M.stops.push(M.bottom);
   }
-  function release() { cancelAnimationFrame(gliding); gliding = 0; clearTimeout(resting); gesture = ""; }
-  function glide(to) {
-    release(); to = clamp(Math.round(to), 0, M.bottom);
+  function release() { cancelAnimationFrame(gliding); gliding = 0; speed = 0; }
+  function limits(y) { // as paradas antes e depois deste ponto
+    var lo = 0, hi = M.bottom; M.stops.forEach(function (s) { if (s < y - 4) lo = Math.max(lo, s); if (s > y + 4) hi = Math.min(hi, s); });
+    return { lo: lo, hi: hi };
+  }
+  function reading(y, dir) { return M.free.some(function (f) { return y >= f[0] - 4 && y <= f[1] + 4 && (dir > 0 ? y < f[1] - 4 : y > f[0] + 4); }); }
+  // Mola sem repique: parte da velocidade do gesto e desacelera até o destino
+  function glide(to, v, rate) {
+    release(); to = clamp(Math.round(to), 0, M.bottom); goal = to;
     if (still.matches) { window.scrollTo({ top: to, behavior: "instant" }); return; }
-    var from = window.scrollY, dist = to - from, time = clamp(380 + Math.abs(dist) * .6, 420, 1150), t0 = performance.now();
+    var d = window.scrollY - to, t0 = performance.now(), v0 = v || 0; if (Math.abs(d) < 1) { arrived = t0; goal = null; return; }
+    if (v0 * d > 0) v0 = 0; // o gesto ia para o outro lado
+    var w = Math.max(rate || 4.6, Math.abs(v0 / d)), k = v0 + w * d;
     (function step(now) {
-      var t = clamp((now - t0) / time, 0, 1), k = t < .5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2;
-      window.scrollTo({ top: from + dist * k, behavior: "instant" }); gliding = t < 1 ? requestAnimationFrame(step) : 0;
+      var t = Math.max(0, now - t0) / 1000, e = Math.exp(-w * t), x = (d + k * t) * e; speed = (k - w * (d + k * t)) * e;
+      if (t > 0 && Math.abs(x) < .8 && Math.abs(speed) < 24) { release(); goal = null; arrived = now; window.scrollTo({ top: to, behavior: "instant" }); return; }
+      window.scrollTo({ top: to + x, behavior: "instant" }); gliding = requestAnimationFrame(step);
     })(t0);
   }
-  function settle() {
-    var y = window.scrollY, by = gesture;
-    if (!by || touching || gliding || still.matches || header.classList.contains("menu-open") || (window.visualViewport && visualViewport.scale > 1.05)) return;
-    gesture = "";
-    // Um gesto que passa só um pouco de uma parada importante volta a ela, para ninguém pular uma parte sem ver
-    var caught = [ageStop(0), ageStop(13)].concat(M.grows, M.free.map(function (f) { return f[1]; })).find(function (m) {
-      return heading > 0 ? startY < m - 4 && y > m + 2 && y - m < M.h * .3 : startY > m + 4 && y < m - 2 && m - y < M.h * .3;
-    });
-    if (caught !== undefined) return glide(caught);
-    if (M.free.some(function (f) { return y >= f[0] - 2 && y <= f[1] + 2; })) return;
-    var i = 0; while (i < M.stops.length - 1 && M.stops[i + 1] <= y + 2) i++;
-    var a = M.stops[i], b = M.stops[i + 1]; if (b === undefined || Math.abs(y - a) <= 2) return;
-    var small = by === "key" ? 0 : M.h * .06, on;
-    if (a >= ageStop(0) - 2 && b <= ageStop(13) + 2) on = y - a > (b - a) / 2; // entre duas idades: a mais próxima
-    else on = heading > 0 ? y - a > small : b - y <= small;
-    glide(on ? b : a);
+  // Deixa a rolagem comum para zoom, menu aberto e caixas que rolam por dentro
+  function ours(target, dir) {
+    if (still.matches || header.classList.contains("menu-open") || (window.visualViewport && visualViewport.scale > 1.05)) return false;
+    if (endSheet.contains(target) && endSheet.scrollHeight > endSheet.clientHeight + 2 && (dir > 0 ? endSheet.scrollTop + endSheet.clientHeight < endSheet.scrollHeight - 2 : endSheet.scrollTop > 2)) return false;
+    return true;
   }
-  function rest() { clearTimeout(resting); resting = setTimeout(settle, 130); }
-  window.addEventListener("scroll", function () {
-    var y = window.scrollY; if (Math.abs(y - lastY) > .5) heading = y > lastY ? 1 : -1; lastY = y;
-    if (!gliding) rest();
+
+  // Toque: a página acompanha o dedo, com resistência ao encostar na parada
+  var touch = null;
+  window.addEventListener("touchstart", function (e) {
+    var p = e.touches[0]; if (e.touches.length > 1 || still.matches) { touch = null; return; }
+    touch = { x: p.clientX, y: p.clientY, from: window.scrollY, goal: goal, mode: "", log: [] }; release(); goal = null;
   }, { passive: true });
-  window.addEventListener("wheel", function (e) { if (e.ctrlKey) return; if (!gesture) startY = window.scrollY; release(); gesture = "wheel"; rest(); }, { passive: true });
-  window.addEventListener("touchstart", function () { release(); touching = true; startY = window.scrollY; }, { passive: true });
-  window.addEventListener("touchmove", function () { gesture = "touch"; }, { passive: true });
-  ["touchend", "touchcancel"].forEach(function (n) { window.addEventListener(n, function (e) { touching = e.touches.length > 0; rest(); }, { passive: true }); });
+  window.addEventListener("touchmove", function (e) {
+    if (!touch || touch.mode === "native") return;
+    var p = e.touches[0], dx = p.clientX - touch.x, dy = touch.y - p.clientY;
+    if (!touch.mode) {
+      if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+      var pull = dy < 0 && touch.from <= 1; // puxar para atualizar
+      if (e.touches.length > 1 || Math.abs(dx) > Math.abs(dy) || pull || !e.cancelable || !ours(e.target, dy)) { touch.mode = "native"; return; }
+      touch.mode = "ours"; touch.lim = limits(touch.from); touch.y = p.clientY; dy = 0;
+    }
+    e.preventDefault();
+    var y = touch.from + dy, lo = touch.lim.lo, hi = touch.lim.hi, give = function (over) { return 34 * (1 - Math.exp(-over / 160)); };
+    if (y > hi) y = hi + (hi < M.bottom ? give(y - hi) : 0); else if (y < lo) y = lo - (lo > 0 ? give(lo - y) : 0);
+    window.scrollTo({ top: y, behavior: "instant" });
+    touch.log.push([e.timeStamp, p.clientY]); while (touch.log.length > 2 && e.timeStamp - touch.log[0][0] > 90) touch.log.shift();
+  }, { passive: false });
+  function letGo(e) {
+    var g = touch; if (!g || e.touches.length) return; touch = null;
+    if (g.mode === "native") return;
+    if (!g.mode) { if (g.goal !== null) glide(g.goal); return; } // só encostou: segue para onde ia
+    var a = g.log[0], b = g.log[g.log.length - 1], y = window.scrollY, moved = y - g.from, lo = g.lim.lo, hi = g.lim.hi;
+    var v = a && b[0] > a[0] && e.timeStamp - b[0] < 60 ? (a[1] - b[1]) / (b[0] - a[0]) * 1000 : 0, dir = moved < 0 ? -1 : 1; // px por segundo
+    if (y >= hi || y <= lo) { glide(y >= hi ? hi : lo, 0, 12); return; }
+    if (reading(g.from, dir)) { if (Math.abs(v) > 60) glide(clamp(y + v * .45, lo, hi), v, 2.2); return; }
+    var go = v * dir > 320 && Math.abs(moved) > 28 ? true : v * dir < -200 ? false : Math.abs(moved) > Math.min((dir > 0 ? hi - g.from : g.from - lo) * .25, M.h * .16);
+    glide(go ? (dir > 0 ? hi : lo) : g.from, v);
+  }
+  window.addEventListener("touchend", letGo, { passive: true }); window.addEventListener("touchcancel", letGo, { passive: true });
+
+  // Roda e trackpad: o embalo que sobra depois de chegar não conta como um gesto novo
+  var wheel = { at: 0, last: 0, peak: 0, low: 0, sum: 0, done: false, lim: null, aim: 0 };
+  function fresh(now, d) {
+    var n = Math.abs(d), w = wheel, again = now - w.at > 160 || d * w.last < 0;
+    if (!again) { // no meio do embalo, um impulso nitidamente mais forte é um gesto novo
+      w.peak = Math.max(w.peak, n); if (n < w.peak * .7) w.low = Math.min(w.low, n);
+      again = w.low < Infinity && n > w.low * 1.6 + 8 && n > Math.abs(w.last);
+    }
+    w.at = now; w.last = d; return again;
+  }
+  window.addEventListener("wheel", function (e) {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY || !ours(e.target, e.deltaY)) return;
+    e.preventDefault(); if (touch) return;
+    var now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? window.innerHeight : 1), w = wheel, y = window.scrollY;
+    if (fresh(now, d)) {
+      // Chegando a uma parada, espera a cena assentar antes de aceitar outro gesto (voltar é sempre permitido)
+      var busy = gliding && goal !== null && !w.free && Math.abs(goal - y) > 6 && (goal - y) * d > 0;
+      if (busy || (!w.free && now - arrived < 260 && d * w.dir > 0)) w.done = true;
+      else { w.done = false; w.sum = 0; w.peak = Math.abs(d); w.low = Infinity; w.dir = d > 0 ? 1 : -1; w.free = reading(y, d); w.lim = limits(y); w.aim = w.free && gliding && goal !== null ? goal : y; }
+    }
+    if (w.done) return;
+    if (w.free) {
+      w.aim = clamp(w.aim + d, w.lim.lo, w.lim.hi); glide(w.aim, speed, 11);
+      if (w.aim === w.lim.hi || w.aim === w.lim.lo) { w.done = true; w.free = false; }
+    } else {
+      w.sum += d; if (Math.abs(w.sum) < 30) return;
+      w.done = true; glide(w.sum > 0 ? w.lim.hi : w.lim.lo, 0);
+    }
+  }, { passive: false });
+
   window.addEventListener("keydown", function (e) {
-    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", " "].indexOf(e.key) < 0) { if (e.key === "Tab" || e.key === "Home" || e.key === "End") release(); return; }
-    if (e.target.closest("input, button, a, iframe")) return;
-    if (!gesture) startY = window.scrollY; release(); gesture = "key";
+    var dir = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, " ": e.shiftKey ? -1 : 1 }[e.key];
+    if (!dir) { if (e.key === "Tab" || e.key === "Home" || e.key === "End") { release(); goal = null; } return; }
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input, iframe") || (e.key === " " && e.target.closest("button, a")) || !ours(e.target, dir)) return;
+    e.preventDefault(); var y = window.scrollY, lim = limits(y), free = reading(y, dir);
+    if (!free) { if (!gliding || (goal - y) * dir < 0) glide(dir > 0 ? lim.hi : lim.lo); return; }
+    glide(clamp((gliding ? goal : y) + dir * (e.key.indexOf("Arrow") ? M.h * .8 : 110), lim.lo, lim.hi), speed, 9);
   });
 
   // Links para dentro do palco levam ao momento certo da linha do tempo
   var SPOTS = { "#inicio": 0, "#diferenciais": .85, "#turmas": T.ages[0] }, PLACES = ["#horarios", "#professora", "#comecar"];
   function visit(hash, how) {
     if (hash in SPOTS) jump(SPOTS[hash], how);
-    else if (hash === "#contato") { release(); window.scrollTo({ top: M.bottom, behavior: how }); }
-    else if (PLACES.indexOf(hash) >= 0) { release(); window.scrollTo({ top: Math.round(M.grows[PLACES.indexOf(hash)]), behavior: how }); }
+    else if (hash === "#contato") { release(); goal = null; window.scrollTo({ top: M.bottom, behavior: how }); }
+    else if (PLACES.indexOf(hash) >= 0) { release(); goal = null; window.scrollTo({ top: Math.round(M.grows[PLACES.indexOf(hash)]), behavior: how }); }
     else return false;
     return true;
   }

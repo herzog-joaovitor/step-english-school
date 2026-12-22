@@ -74,21 +74,21 @@ main { position: relative; z-index: 1; }
    para dentro da barra e voltam a abrir no topo da página. */
 .site-header {
   --bar: #fff; --on-bar: var(--navy); --mark: var(--red); --open: 1;
-  position: fixed; z-index: 20; inset: 0 0 auto; height: var(--header); padding-inline: var(--gutter);
+  position: fixed; z-index: 20; inset: 0 0 auto; height: var(--header); padding: 0 var(--gutter) .45rem; --logo: 3.6rem; --step-x: 9.6rem;  /* .45rem: a barra termina antes, os itens ficam no centro dela */
   display: flex; align-items: center; justify-content: space-between; color: var(--on-bar);
 }
 .site-header.is-night { --bar: #142058; --on-bar: #fff; --mark: #ffc247; }
 .bar { position: absolute; inset: 0 0 auto; z-index: -1; height: calc(var(--header) + 1.6rem); filter: drop-shadow(0 .25rem .5rem rgba(15,26,69,.16)); }
 .bar::before, .bar::after {
-  --y: calc(var(--header) - .45rem); --d: calc(.46rem * var(--open)); --x: calc(var(--gutter) + 9.6rem); --w: clamp(1rem, 2.4vw, 2.2rem);
+  --y: calc(var(--header) - .45rem); --d: calc(.46rem * var(--open)); --x: calc(var(--gutter) + var(--step-x)); --w: clamp(1rem, 2.4vw, 2.2rem);
   content: ""; position: absolute; inset: 0; transition: background-color .7s;
   clip-path: polygon(0 0, 100% 0, 100% var(--y), calc(var(--x) + 2*var(--w)) var(--y), calc(var(--x) + 2*var(--w)) calc(var(--y) + var(--d)), calc(var(--x) + var(--w)) calc(var(--y) + var(--d)),
     calc(var(--x) + var(--w)) calc(var(--y) + 2*var(--d)), var(--x) calc(var(--y) + 2*var(--d)), var(--x) calc(var(--y) + 3*var(--d)), 0 calc(var(--y) + 3*var(--d)));
 }
 .bar::before { background: var(--red); transform: translateY(.2rem); }  /* a faixa vermelha acompanha os degraus */
 .bar::after { background: var(--bar); }
-.brand { position: absolute; left: var(--gutter); top: calc(.35rem + .15rem * var(--open)); transform-origin: 0 0; transform: scale(calc(.8 + .2 * var(--open))); }
-.brand img { height: 3.6rem; width: auto; max-width: none; transition: opacity .7s; }
+.brand { position: absolute; left: var(--gutter); top: calc(.35rem + .15rem * var(--open)); transform-origin: 0 0; transform: scale(calc(.77 + .23 * var(--open))); }
+.brand img { height: var(--logo); width: auto; max-width: none; transition: opacity .7s; }
 .brand .logo-night { position: absolute; inset: 0; opacity: 0; }
 .is-night .logo-night { opacity: 1; } .is-night .brand img:first-child { opacity: 0; }
 .site-header :focus-visible { outline-color: var(--on-bar); }
@@ -98,7 +98,7 @@ main { position: relative; z-index: 1; }
 .site-nav li a { display: block; padding: .65rem 0; color: var(--on-bar); font-weight: 600; text-decoration: none; transition: color .7s; }
 /* O marcador é um degrau que anda até a seção atual */
 .nav-marker { position: absolute; left: 0; bottom: .2rem; width: 100px; height: .3rem; background: var(--mark); transform-origin: 0 50%; transform: translateX(var(--mx, 0)) scaleX(var(--mw, 0)); transition: transform .45s cubic-bezier(.3,.9,.3,1), background-color .7s; pointer-events: none; }
-.nav-cta { min-height: 2.6rem; padding: .4rem 1rem; font-size: 1rem; box-shadow: 0 .2rem 0 var(--red-dark); }
+.nav-cta { min-height: 2.35rem; margin-top: -.2rem; padding: .3rem 1rem; font-size: 1rem; box-shadow: 0 .2rem 0 var(--red-dark); }
 .nav-toggle, .scrim { display: none; }
 
 /* ---------- Palco e painel ----------
@@ -239,6 +239,7 @@ main { position: relative; z-index: 1; }
 /* ---------- Menu recolhido: uma escada que sobe do rodapé ---------- */
 @media (max-width: 62rem), (max-aspect-ratio: 1/1) {
   html:not(.js) .site-header { position: relative; background: #fff; height: auto; flex-wrap: wrap; padding-block: .5rem; } html:not(.js) .site-nav, html:not(.js) .site-nav ul { flex-wrap: wrap; margin: 0; gap: 0 1rem; } html:not(.js) .bar { display: none; } html:not(.js) .brand { position: relative; left: 0; flex-basis: 100%; }
+  .site-header { --logo: 3.2rem; --step-x: 8.6rem; }
   .js .nav-toggle {
     display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; margin: 0 -.6rem 0 auto; padding: 0 .6rem; border: 0; background: none; color: inherit;
     font: 700 1.05rem Archivo, Arial, sans-serif; cursor: pointer; transition: color .7s; -webkit-tap-highlight-color: transparent;
@@ -264,7 +265,7 @@ main { position: relative; z-index: 1; }
   .js .site-nav li a:active { filter: brightness(1.12); }
   .js .site-nav li a:focus-visible { outline-color: #fff; outline-offset: -6px; }
   .js .nav-marker { display: none; }
-  .js .nav-cta { --i: 5; --from: 2; display: flex; min-height: 4rem; padding: .8rem var(--gutter) calc(.8rem + env(safe-area-inset-bottom)); border-radius: 0; background: var(--navy); box-shadow: none; font-size: 1.1rem; }
+  .js .nav-cta { --i: 5; --from: 2; display: flex; margin: 0; min-height: 4rem; padding: .8rem var(--gutter) calc(.8rem + env(safe-area-inset-bottom)); border-radius: 0; background: var(--navy); box-shadow: none; font-size: 1.1rem; }
 }
 
 /* ---------- Telas estreitas ou em pé ---------- */

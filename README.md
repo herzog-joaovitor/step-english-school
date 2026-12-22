@@ -24,7 +24,7 @@ Plain HTML, CSS and JavaScript. No framework, no build step.
 - **One timeline:** the scroll position is smoothed once per frame and drives both the text panel and the camera, so they never drift apart. Section timings are in `T`, in screens scrolled.
 - **The panel** only uses `transform` and `clip-path` while it moves, so the browser doesn't redo the layout.
 - **Free area:** each frame, `script.js` works out which part of the screen no text covers. On phones the camera centers on it, and the hummingbird never leaves it.
-- **Soft lock:** when a swipe or wheel turn ends between two scenes, the page finishes the trip in the same direction. Sections taller than the screen scroll freely, touching the screen interrupts it, and it is off with reduced motion.
+- **Scroll stops:** one swipe, wheel turn or key press goes at most to the next stop, however strong it is, and leftover trackpad momentum doesn't count as a new gesture. Sections taller than the screen scroll freely up to their end. With reduced motion on, scrolling is the browser's own.
 - **Step cutouts:** each section overlaps the one before it by the deepest cut its edge can make, so an opening step never exposes the 3D scene.
 - **Address bar:** the scene is sized to the tallest screen (`lvh`) and the panel follows the visible one, so nothing jumps when a phone hides its address bar.
 - **The hummingbird**, symbol of Santa Teresa, is sculpted in code: a lofted body, individual feathers, a small shader for the shimmering plumage and spring physics for the flight. Tap it.
