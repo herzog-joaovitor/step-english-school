@@ -396,6 +396,9 @@ main {
 .sheet h3 {
   color: var(--ink);
 }
+.sheet[data-band="preteens"] {
+  --paper: #fffaeb;
+}
 .sheet[data-band="teens"] {
   --paper: #fff4ea;
 }
@@ -527,14 +530,14 @@ main {
 .age-slider input:active {
   cursor: grabbing;
 }
-/* A trilha tem as proporções das turmas: Kids, Teens e Adultos */
+/* A trilha tem as proporções das turmas: Kids, Pre-teens, Teens e Adultos */
 .age-slider input::-webkit-slider-runnable-track {
   height: 0.7rem;
-  background: linear-gradient(to right, var(--kids, var(--blue)) 0 57.7%, var(--red) 57.7% 96%, var(--ink) 96%);
+  background: linear-gradient(to right, var(--kids, var(--blue)) 0 34.6%, #f7b52c 34.6% 57.7%, var(--red) 57.7% 96%, var(--ink) 96%);
 }
 .age-slider input::-moz-range-track {
   height: 0.7rem;
-  background: linear-gradient(to right, var(--kids, var(--blue)) 0 57.7%, var(--red) 57.7% 96%, var(--ink) 96%);
+  background: linear-gradient(to right, var(--kids, var(--blue)) 0 34.6%, #f7b52c 34.6% 57.7%, var(--red) 57.7% 96%, var(--ink) 96%);
 }
 .age-slider input::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -569,7 +572,13 @@ main {
     600 1rem Archivo,
     Arial,
     sans-serif;
+  white-space: nowrap;
   cursor: pointer;
+}
+@media (max-width: 30rem) {
+  .age-bands button {
+    font-size: clamp(0.72rem, 3.65vw, 0.95rem);
+  }
 }
 .age-bands button[aria-pressed="true"] {
   color: var(--ink);
@@ -613,10 +622,6 @@ main {
 }
 .classes p {
   margin: 0.5rem 0 0;
-}
-.when strong {
-  display: block;
-  color: var(--ink);
 }
 .classes .btn {
   margin-top: 1.2rem;
@@ -676,86 +681,45 @@ main {
   color: #cfd9f7;
 }
 .night h2,
-.night h3,
-.night th,
-.night .time {
+.night h3 {
   color: #fff;
 }
 
-.schedule {
-  width: 100%;
-  margin-top: clamp(2rem, 4vw, 3.5rem);
-  border-collapse: collapse;
-  text-align: left;
+.hours {
+  margin: clamp(1.2rem, 2.5vw, 2rem) 0 0;
+  font-size: clamp(3.4rem, 7vw, 6rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #fff;
+  white-space: nowrap;
 }
-.schedule thead th {
-  padding: 0 1rem 0.8rem 0;
-  font-weight: 500;
-  color: #cfd9f7;
+.hours-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 2.2rem clamp(2.5rem, 6vw, 6rem);
+  align-items: start;
 }
-.schedule tbody tr {
+.formats {
+  margin: clamp(0rem, 2vw, 1.5rem) 0 0;
+}
+.formats > div {
+  padding: 1.2rem 0;
   border-top: 2px solid #33428a;
 }
-.schedule td,
-.schedule tbody th {
-  padding: 1.25rem 1rem 1.25rem 0;
-  vertical-align: middle;
-}
-.schedule tbody th {
+.formats dt {
   font-size: 1.45rem;
   font-weight: 800;
   font-stretch: 112%;
   line-height: 1.15;
+  color: #fff;
 }
-.schedule tbody th span {
-  display: block;
-  font-size: 1rem;
-  font-weight: 400;
-  font-stretch: 100%;
-  color: #cfd9f7;
-  margin-top: 0.25rem;
+.formats dd {
+  margin: 0.35rem 0 0;
 }
-.schedule .time {
-  font-size: 1.45rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.week {
-  display: flex;
-  gap: 0.25rem;
-  margin-bottom: 0.4rem;
-}
-.week i {
-  width: 1.75rem;
-  height: 1.75rem;
-  display: grid;
-  place-items: center;
-  font-style: normal;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #8f9dd0;
-  background: #1b2860;
-}
-.week i.on {
-  background: #fff;
-  color: var(--navy);
-}
-.private {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem 3rem;
-  flex-wrap: wrap;
-  margin-top: 1rem;
-  padding: 2rem 0 0;
-  border-top: 2px solid #33428a;
-}
-.private h3 {
-  font-size: 1.45rem;
-}
-.private p {
-  margin: 0.4rem 0 0;
+.formats .btn {
+  margin-top: 0.8rem;
 }
 
 .teacher .wrap {
@@ -1384,41 +1348,7 @@ html:not(.js) .hint {
   }
 }
 @media (max-width: 44rem) {
-  .schedule thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .schedule,
-  .schedule tbody {
-    display: block;
-  }
-  .schedule tbody tr {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0.2rem 1rem;
-    padding: 1.2rem 0;
-  }
-  .schedule td,
-  .schedule tbody th {
-    padding: 0;
-  }
-  .schedule .time {
-    grid-column: 1 / 3;
-    grid-row: 2;
-    font-size: 1.6rem;
-    margin-top: 0.5rem;
-  }
-  .schedule .days {
-    grid-column: 1 / 3;
-    grid-row: 3;
-  }
-  .week {
-    margin: 0.4rem 0 0.5rem;
-  }
-  .private .btn {
+  .formats .btn {
     width: 100%;
   }
 }
@@ -1474,9 +1404,6 @@ html:not(.js) .hint {
 }
 /* Telas baixas: tudo precisa caber sem cortar */
 @media (max-height: 43rem) {
-  .classes article > p:not(.when) {
-    display: none;
-  }
   .slide.ages {
     padding-top: 1rem;
   }
@@ -1606,9 +1533,6 @@ html:not(.js) .hint {
   }
   .classes p {
     margin-top: 0.1rem;
-  }
-  .when strong {
-    display: inline;
   }
   .classes .btn {
     min-height: 2.75rem;

@@ -8,14 +8,14 @@ year of age, because the school groups students by age instead of level.
 
 ![First screen on a computer: the staircase, the hummingbird and the headline](docs/desktop.webp)
 
-| Evening classes, at night | On a phone |
+| Adult classes, at night | On a phone |
 | --- | --- |
 | ![Adult classes panel with a night sky behind the staircase](docs/desktop-night.webp) | ![Four phone screens: start, kids, adults and contact](docs/phone.webp) |
 
 ## Highlights
 
 - **3D scene written in code.** The staircase, hummingbird, hills, flowers and sky are generated with three.js. There are no model or texture files to download.
-- **The scene carries information.** Moving the age slider climbs the stairs, and the sky changes with the time of each class, up to night for adults.
+- **The scene carries information.** Moving the age slider climbs the stairs, and the sky goes from day to night as the ages go up.
 - **Designed for phones first.** Separate camera positions for portrait, and layouts that allow for the browser's address bar.
 - **Scrolling with stops.** One swipe, wheel turn or key press goes at most to the next section, in both directions.
 - **No framework and no build step.** HTML, CSS and JavaScript, plus a trimmed copy of three.js.
@@ -36,7 +36,7 @@ Then open http://localhost:8000.
 | To change | Go to |
 | --- | --- |
 | Texts, address, phone | `index.html` |
-| Class times | `index.html`, in **two** places: `#turmas` and `#horarios` |
+| Opening hours | `index.html`, in `#horarios` |
 | WhatsApp number | Replace every `5527998390587` in `index.html` and `script.js` |
 | Phrases on the steps | `BEFORE` and `AFTER`, at the top of `scene.js` |
 | Colors | `:root`, at the top of `style.css`. The 3D colors are at the top of `scene.js` |

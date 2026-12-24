@@ -106,10 +106,10 @@
   var slider = $("#idade"),
     number = $(".age-number"),
     age = 0;
-  var BANDS = { kids: "turma Kids", teens: "turma Teens", adultos: "turma Adultos" };
-  var ORDER = ["kids", "teens", "adultos"];
+  var BANDS = { kids: "turma Kids", preteens: "turma Pre-teens", teens: "turma Teens", adultos: "turma Adultos" };
+  var ORDER = ["kids", "preteens", "teens", "adultos"];
   function bandOf(a) {
-    return a < 13 ? "kids" : a < 18 ? "teens" : "adultos";
+    return a < 10 ? "kids" : a < 13 ? "preteens" : a < 18 ? "teens" : "adultos";
   }
   function showAge(a) {
     if (a === age) return;
@@ -580,13 +580,13 @@
     M.bottom = root.scrollHeight - window.innerHeight;
     M.stops = [0, 0.85, 1.5]
       .concat(
-        [0, 8, 13].map(function (i) {
+        [0, 5, 8, 13].map(function (i) {
           return mix(T.ages[0], T.ages[1], i / 13);
         }),
       )
       .map(function (t) {
         return Math.round(t * M.h);
-      }); // 5, 13 e 18 anos: uma parada por turma
+      }); // 5, 10, 13 e 18 anos: uma parada por turma
     M.free = [];
     M.grows.forEach(function (top, i) {
       var end = Math.round((M.grows[i + 1] || M.summit) - window.innerHeight);

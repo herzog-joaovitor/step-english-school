@@ -20,6 +20,7 @@ window.StepScene = (function () {
   var RED = "#dc2535",
     BLUE = "#3e4095",
     NAVY = "#182757",
+    YELLOW = "#f7b52c",
     WHITE = "#ffffff";
 
   /* ---------- Degraus: [inglês, português] ----------
@@ -75,13 +76,13 @@ window.StepScene = (function () {
   });
   AGE_WORDS.forEach(function (w, i) {
     var age = i + 5,
-      band = age < 13 ? 0 : age < 18 ? 1 : 2;
+      band = age < 10 ? 0 : age < 13 ? 1 : age < 18 ? 2 : 3;
     steps.push({
       label: age === 18 ? "18+" : String(age),
       en: w,
       pt: age + " anos",
-      side: [BLUE, RED, WHITE][band],
-      ink: band === 2 ? NAVY : WHITE,
+      side: [BLUE, YELLOW, RED, WHITE][band],
+      ink: band % 2 ? NAVY : WHITE,
     });
   });
   AFTER.forEach(function (w) {
@@ -89,7 +90,7 @@ window.StepScene = (function () {
   });
   var N = steps.length;
 
-  /* ---------- Céu: acompanha o horário real das turmas ----------
+  /* ---------- Céu: vai do dia à noite conforme a idade sobe ----------
      p = degrau; cores do alto, do horizonte; n = noite (estrelas) */
   var SKY = [
     { p: 0, top: "#7fa6f5", low: "#dbe7ff", n: 0, sun: "#fff4e0", power: 2.4, amb: 2.1 },
@@ -262,6 +263,47 @@ window.StepScene = (function () {
     var say = bubble("hi!", 1.3, WHITE, NAVY);
     say.position.set(0.95, 2.6, 0.1);
     g.add(pencil, say);
+    return g;
+  }
+  function preteensProps() {
+    // controle de videogame
+    var g = new T.Group(),
+      shell = mat(BLUE, { roughness: 0.4 }),
+      dark = mat(NAVY, { roughness: 0.4 }),
+      white = mat(WHITE),
+      pad = new T.Group();
+    pad.add(box(2.5, 1.25, 0.5, 0.2, shell));
+    [-1, 1].forEach(function (s) {
+      var grip = box(0.72, 1.35, 0.5, 0.2, shell);
+      grip.position.set(s * 0.98, -0.5, 0);
+      grip.rotation.z = s * 0.3;
+      var stick = mesh(new T.CylinderGeometry(0.2, 0.2, 0.2, 24), dark, s * 0.4, -0.3, 0.32);
+      stick.rotation.x = Math.PI / 2;
+      pad.add(grip, stick);
+    });
+    [
+      [0.52, 0.17],
+      [0.17, 0.52],
+    ].forEach(function (d) {
+      var bar = box(d[0], d[1], 0.14, 0.03, white);
+      bar.position.set(-0.78, 0.2, 0.28);
+      pad.add(bar);
+    });
+    [
+      [0, 0.2, RED],
+      [0.2, 0, YELLOW],
+      [0, -0.2, WHITE],
+      [-0.2, 0, "#5fc06a"],
+    ].forEach(function (b) {
+      var key = mesh(new T.CylinderGeometry(0.1, 0.1, 0.14, 20), mat(b[2]), 0.78 + b[0], 0.2 + b[1], 0.29);
+      key.rotation.x = Math.PI / 2;
+      pad.add(key);
+    });
+    pad.position.set(0, 0.65, 0);
+    pad.rotation.set(-0.15, 0.3, 0.1);
+    var say = bubble("let's play!", 2.5, YELLOW, NAVY);
+    say.position.set(0.15, 2.25, 0.1);
+    g.add(pad, say);
     return g;
   }
   function teensProps() {
@@ -1104,7 +1146,8 @@ window.StepScene = (function () {
 
     // Cada conjunto flutua ao lado da escada enquanto a idade está na sua faixa: [grupo, primeira idade, última, ajuste para encostar à direita no celular]
     var props = [
-      [kidsProps(), 5, 12, 0.06],
+      [kidsProps(), 5, 9, 0.06],
+      [preteensProps(), 10, 12, 0.4],
       [teensProps(), 13, 17, 0.45],
       [adultsProps(), 18, 18, 0.14],
     ].map(function (a) {
